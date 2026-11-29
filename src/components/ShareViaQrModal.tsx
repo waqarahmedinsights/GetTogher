@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { PinterestDesignStyle } from '../types/cardStudio';
+import { computeAdaptiveCardTheme } from '../utils/contrastTheme';
 import { CoutureCardBackdrop } from './CoutureCardBackdrop';
 import { EventQrMatrix, exportCheckInPassPng, generateScannableQrDataUrl } from './EventQrMatrix';
 
@@ -99,8 +100,14 @@ export function ShareViaQrModal({
 
   if (!open) return null;
 
-  const isDark = cardMeta.isDark ?? true;
-  const accentHex = cardMeta.accentHex || (isDark ? '#dcba6d' : '#6d1220');
+  const adaptive = computeAdaptiveCardTheme({
+    bgHex: cardMeta.bgHex || (cardMeta.isDark === false ? '#fcf6f2' : '#3f0913'),
+    accentHex: cardMeta.accentHex,
+    preferredIsDark: cardMeta.isDark ?? true,
+    hasPhotoBg: Boolean(cardMeta.bgImageUrl),
+  });
+  const isDark = adaptive.isDark;
+  const accentHex = adaptive.readableAccentHex;
 
   const whatsappInviteText = [
     `*${cardMeta.couple}* — ${cardMeta.title}`,
@@ -187,14 +194,15 @@ export function ShareViaQrModal({
             <div
               className="w-full max-w-[270px] rounded-2xl border-2 p-5 text-center relative overflow-hidden gt-shadow-royal gt-foil-sweep space-y-3"
               style={{
-                backgroundColor: cardMeta.bgHex || (isDark ? '#3f0913' : '#fcf6f2'),
+                backgroundColor: adaptive.bgHex,
                 borderColor: accentHex,
-                color: isDark ? '#ffffff' : '#1e1719',
+                color: adaptive.textHex,
+                textShadow: adaptive.textShadow,
               }}
             >
               <CoutureCardBackdrop
                 isDark={isDark}
-                bgHex={cardMeta.bgHex}
+                bgHex={adaptive.bgHex}
                 bgImageUrl={cardMeta.bgImageUrl}
                 accentColor={accentHex}
                 designStyle={cardMeta.designStyle || 'arch-foil'}
@@ -212,7 +220,9 @@ export function ShareViaQrModal({
                 <div className="font-serif text-lg font-bold leading-tight truncate">
                   {cardMeta.couple}
                 </div>
-                <div className="text-[11px] opacity-85 truncate">{cardMeta.date}</div>
+                <div className="text-[11px] truncate" style={{ color: adaptive.mutedTextHex }}>
+                  {cardMeta.date}
+                </div>
               </div>
 
               <div className="relative z-10 flex justify-center">

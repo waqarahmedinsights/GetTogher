@@ -6,7 +6,9 @@ import {
   Camera,
   Check,
   Copy,
+  Edit3,
   Gift,
+  Globe,
   Heart,
   Link2,
   Music,
@@ -16,13 +18,22 @@ import {
   QrCode,
   Send,
   Sparkles,
+  Type,
   Users,
   Wallet,
 } from 'lucide-react';
 import { queryCardDatabase } from '../data/largeCatalogDb';
-import { COLOR_THEME_PRESETS, getColorTheme } from '../data/languagesAndMedia';
+import {
+  COLOR_THEME_PRESETS,
+  FONT_PRESETS,
+  getColorTheme,
+  getFontClass,
+} from '../data/languagesAndMedia';
 import { AppEventRecord } from '../types/appWorkspace';
 import { celebrationAudio } from '../utils/celebrationAudio';
+import { computeAdaptiveCardTheme } from '../utils/contrastTheme';
+import { useGoogleFont } from '../utils/webDesignLibrary';
+import { DesignExplorerModal, DesignExplorerSection } from './DesignExplorerModal';
 import { EnvelopeVideoModal } from './EnvelopeVideoModal';
 import { EventQrMatrix } from './EventQrMatrix';
 import { CoutureCardBackdrop } from './CoutureCardBackdrop';
@@ -41,6 +52,7 @@ interface MobileCardStudioViewProps {
   ) => Promise<void>;
   onOpenGuestsTab: () => void;
   onOpenCheckInQr: () => void;
+  onEditEvent?: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -69,6 +81,7 @@ export function MobileCardStudioView({
   onToggleOptionalModule,
   onOpenGuestsTab,
   onOpenCheckInQr,
+  onEditEvent,
   onToast,
 }: MobileCardStudioViewProps) {
   const [subTab, setSubTab] = useState<StudioSubTab>('details');
@@ -77,6 +90,14 @@ export function MobileCardStudioView({
   const [qrShareOpen, setQrShareOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [explorerOpen, setExplorerOpen] = useState(false);
+  const [explorerSection, setExplorerSection] = useState<DesignExplorerSection>('fonts');
+  useGoogleFont(event.customFontName);
+
+  const openExplorer = (sec: DesignExplorerSection) => {
+    setExplorerSection(sec);
+    setExplorerOpen(true);
+  };
   const [cardTilt, setCardTilt] = useState<{ rx: number; ry: number; gx: number; gy: number }>({
     rx: 0,
     ry: 0,
@@ -126,7 +147,26 @@ export function MobileCardStudioView({
   const dayDisplay = dateParts[0] || 'Celebration';
   const timeDisplay = dateParts[2] || event.functions[0]?.time || '7:30 PM';
 
-  const themeMeta = getColorTheme(event.colorTheme);
+  const baseThemeMeta = getColorTheme(event.colorTheme);
+  const adaptiveTheme = computeAdaptiveCardTheme({
+    bgHex: event.customBgHex || baseThemeMeta.bgHex,
+    accentHex: event.customAccentHex || baseThemeMeta.accentHex,
+    preferredIsDark: baseThemeMeta.isDark,
+    hasPhotoBg: Boolean(event.bgImageUrl),
+  });
+  const themeMeta = {
+    ...baseThemeMeta,
+    bgHex: adaptiveTheme.bgHex,
+    accentHex: adaptiveTheme.readableAccentHex,
+    isDark: adaptiveTheme.isDark,
+    textHex: !event.customBgHex ? baseThemeMeta.textHex : adaptiveTheme.textHex,
+    mutedTextHex: adaptiveTheme.mutedTextHex,
+    panelBg: adaptiveTheme.panelBg,
+    panelBorder: adaptiveTheme.panelBorder,
+    crestBg: adaptiveTheme.crestBg,
+    textShadow: adaptiveTheme.textShadow,
+  };
+  const coupleFontClass = getFontClass(event.fontFamily);
   const catalogCards = queryCardDatabase({ category: event.tradition, offset: 0, limit: 12 }).cards;
   const activeCatalogCard =
     catalogCards.find((c) => c.id === event.cardTemplateId) || catalogCards[0];
@@ -193,26 +233,48 @@ export function MobileCardStudioView({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void onToggleActive(event)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
-              event.isActive
-                ? 'bg-[#6d1220] text-white'
-                : 'bg-[#faf6f4] text-[#5c5054] border border-[#e8dfe0]'
-            }`}
-          >
-            {event.isActive ? 'Live · On' : 'Paused · Off'}
-          </button>
+          <div className="flex items-center gap-2">
+            {onEditEvent && (
+              <button
+                type="button"
+                onClick={onEditEvent}
+                className="px-3 py-1.5 rounded-full bg-[#fdf0f3] border border-[#6d1220]/30 text-xs font-bold text-[#6d1220] inline-flex items-center gap-1 cursor-pointer hover:bg-[#6d1220] hover:text-white transition-colors"
+              >
+                <Edit3 className="w-3 h-3" aria-hidden="true" />
+                <span>Edit</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void onToggleActive(event)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                event.isSample
+                  ? 'bg-[#fffbeb] text-[#b45309] border border-[#b45309]/40'
+                  : event.isActive
+                  ? 'bg-[#6d1220] text-white'
+                  : 'bg-[#faf6f4] text-[#5c5054] border border-[#e8dfe0]'
+              }`}
+            >
+              {event.isSample
+                ? 'Sample · Add Info'
+                : event.isActive
+                ? 'Live · On'
+                : 'Paused · Off'}
+            </button>
+          </div>
         </div>
 
-        <div className="rounded-2xl bg-[#fdf7f3] border border-[#efe2dc] p-4 text-center space-y-1">
+        <button
+          type="button"
+          onClick={() => onEditEvent?.()}
+          className="w-full rounded-2xl bg-[#fdf7f3] border border-[#efe2dc] hover:border-[#6d1220] p-4 text-center space-y-1 cursor-pointer transition-colors"
+        >
           <div className="font-bold text-base text-[#1e1719]">{event.title}</div>
           <div className="text-xs text-[#5c5054] tabular-nums">
             {event.eventTypeLabel} &mdash; {event.date}
           </div>
           <div className="text-[11px] text-[#8a7c80]">{event.venue}</div>
-        </div>
+        </button>
 
         <div className="grid grid-cols-2 divide-x divide-[#e8dfe0] text-xs py-1">
           <div className="pr-3 flex items-center justify-between">
@@ -252,6 +314,7 @@ export function MobileCardStudioView({
         </div>
 
         <motion.div
+          onClick={() => onEditEvent?.()}
           onMouseMove={handleCardPointerMove}
           onMouseLeave={() => setCardTilt({ rx: 0, ry: 0, gx: 50, gy: 35 })}
           animate={{ rotateX: cardTilt.rx, rotateY: cardTilt.ry }}
@@ -261,7 +324,10 @@ export function MobileCardStudioView({
             borderColor: `${themeMeta.accentHex}99`,
             backgroundColor: themeMeta.bgHex,
           }}
-          className="relative rounded-2xl border-2 p-3 sm:p-4 gt-shadow-royal overflow-hidden gt-foil-sweep"
+          title={onEditEvent ? 'Click card to edit details' : undefined}
+          className={`relative rounded-2xl border-2 p-3 sm:p-4 gt-shadow-royal overflow-hidden gt-foil-sweep ${
+            onEditEvent ? 'cursor-pointer' : ''
+          }`}
         >
           <CoutureCardBackdrop
             isDark={themeMeta.isDark}
@@ -278,72 +344,132 @@ export function MobileCardStudioView({
               background: `radial-gradient(circle at ${cardTilt.gx}% ${cardTilt.gy}%, rgba(220,186,109,0.25), transparent 55%)`,
             }}
           />
-          <div className="relative z-10 border border-[#dcba6d]/45 rounded-xl p-5 sm:p-6 text-center space-y-3.5 bg-[#fcf6f2]/95 text-[#1e1719] shadow-sm">
+          <div
+            className="relative z-10 border rounded-xl p-5 sm:p-6 text-center space-y-3.5 shadow-sm backdrop-blur-[2px]"
+            style={{
+              backgroundColor: themeMeta.panelBg,
+              borderColor: themeMeta.panelBorder,
+              color: themeMeta.textHex,
+              textShadow: themeMeta.textShadow,
+            }}
+          >
             {/* Top Flourish */}
-            <div className="flex items-center justify-center gap-3 text-[#6d1220]/60">
-              <span className="w-10 h-px bg-[#6d1220]/30" />
-              <Sparkles className="w-3.5 h-3.5 text-[#c19a4b]" aria-hidden="true" />
-              <span className="w-10 h-px bg-[#6d1220]/30" />
+            <div className="flex items-center justify-center gap-3">
+              <span className="w-10 h-px opacity-45" style={{ backgroundColor: themeMeta.accentHex }} />
+              <Sparkles className="w-3.5 h-3.5" style={{ color: themeMeta.accentHex }} aria-hidden="true" />
+              <span className="w-10 h-px opacity-45" style={{ backgroundColor: themeMeta.accentHex }} />
             </div>
 
             {/* Monogram Crest */}
-            <div className="w-14 h-14 rounded-full border-2 border-[#6d1220]/70 bg-white mx-auto flex items-center justify-center shadow-xs">
-              <span className="font-serif text-xl font-bold text-[#6d1220]">{monogram}</span>
+            <div
+              className="w-14 h-14 rounded-full border-2 mx-auto flex items-center justify-center shadow-xs"
+              style={{
+                borderColor: themeMeta.accentHex,
+                backgroundColor: themeMeta.crestBg,
+              }}
+            >
+              <span className="font-serif text-xl font-bold" style={{ color: themeMeta.accentHex }}>
+                {monogram}
+              </span>
             </div>
 
-            <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#6d1220]">
+            <div
+              className="text-[11px] font-bold uppercase tracking-[0.22em]"
+              style={{ color: themeMeta.accentHex }}
+            >
               {event.tradition} &middot; {event.eventTypeLabel}
             </div>
 
-            <p className="font-serif italic text-xs sm:text-sm text-[#4a3c40] max-w-sm mx-auto leading-relaxed">
+            <p
+              className="font-serif italic text-xs sm:text-sm max-w-sm mx-auto leading-relaxed"
+              style={{ color: themeMeta.mutedTextHex }}
+            >
               {event.wording}
             </p>
 
-            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#1e1719]">
+            <h3
+              className={`${coupleFontClass} text-2xl sm:text-3xl font-bold`}
+              style={{
+                color: themeMeta.textHex,
+                ...(event.customFontName
+                  ? { fontFamily: `"${event.customFontName}", serif` }
+                  : {}),
+              }}
+            >
               {event.couple}
             </h3>
 
             {/* Decorative Separator */}
-            <div className="flex items-center justify-center gap-2 text-[#6d1220]/50">
-              <span className="w-12 h-px bg-[#6d1220]/30" />
-              <span className="w-2 h-2 rotate-45 bg-[#6d1220]" />
-              <span className="w-12 h-px bg-[#6d1220]/30" />
+            <div className="flex items-center justify-center gap-2">
+              <span className="w-12 h-px opacity-45" style={{ backgroundColor: themeMeta.accentHex }} />
+              <span className="w-2 h-2 rotate-45" style={{ backgroundColor: themeMeta.accentHex }} />
+              <span className="w-12 h-px opacity-45" style={{ backgroundColor: themeMeta.accentHex }} />
             </div>
 
             {/* 3-Column Date | Time | Venue Architectural Grid */}
-            <div className="grid grid-cols-3 divide-x divide-[#6d1220]/15 border border-[#6d1220]/20 rounded-xl bg-white/75 py-3 px-2 text-center">
-              <div className="px-1.5">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8a7c80]">
+            <div
+              className="grid grid-cols-3 divide-x border rounded-xl py-3 px-2 text-center"
+              style={{
+                backgroundColor: adaptiveTheme.pillBg,
+                borderColor: themeMeta.panelBorder,
+              }}
+            >
+              <div className="px-1.5" style={{ borderColor: themeMeta.panelBorder }}>
+                <div
+                  className="text-[10px] font-semibold uppercase tracking-wider"
+                  style={{ color: themeMeta.accentHex }}
+                >
                   Date
                 </div>
-                <div className="font-serif text-xs sm:text-sm font-bold text-[#1e1719] mt-0.5 leading-snug">
+                <div
+                  className="font-serif text-xs sm:text-sm font-bold mt-0.5 leading-snug"
+                  style={{ color: themeMeta.textHex }}
+                >
                   {dateDisplay}
                 </div>
-                <div className="text-[10px] text-[#5c5054] truncate">{dayDisplay}</div>
+                <div className="text-[10px] truncate" style={{ color: themeMeta.mutedTextHex }}>
+                  {dayDisplay}
+                </div>
               </div>
 
-              <div className="px-1.5">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8a7c80]">
+              <div className="px-1.5" style={{ borderColor: themeMeta.panelBorder }}>
+                <div
+                  className="text-[10px] font-semibold uppercase tracking-wider"
+                  style={{ color: themeMeta.accentHex }}
+                >
                   Time
                 </div>
-                <div className="font-serif text-xs sm:text-sm font-bold text-[#1e1719] mt-0.5 tabular-nums">
+                <div
+                  className="font-serif text-xs sm:text-sm font-bold mt-0.5 tabular-nums"
+                  style={{ color: themeMeta.textHex }}
+                >
                   {timeDisplay}
                 </div>
-                <div className="text-[10px] text-[#5c5054]">Onwards</div>
+                <div className="text-[10px]" style={{ color: themeMeta.mutedTextHex }}>
+                  Onwards
+                </div>
               </div>
 
-              <div className="px-1.5">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8a7c80]">
+              <div className="px-1.5" style={{ borderColor: themeMeta.panelBorder }}>
+                <div
+                  className="text-[10px] font-semibold uppercase tracking-wider"
+                  style={{ color: themeMeta.accentHex }}
+                >
                   Venue
                 </div>
-                <div className="font-serif text-xs sm:text-sm font-bold text-[#1e1719] mt-0.5 leading-snug truncate">
+                <div
+                  className="font-serif text-xs sm:text-sm font-bold mt-0.5 leading-snug truncate"
+                  style={{ color: themeMeta.textHex }}
+                >
                   {event.venue}
                 </div>
-                <div className="text-[10px] text-[#5c5054] truncate">{event.city}</div>
+                <div className="text-[10px] truncate" style={{ color: themeMeta.mutedTextHex }}>
+                  {event.city}
+                </div>
               </div>
             </div>
 
-            <div className="text-[11px] font-semibold text-[#6d1220]/80">
+            <div className="text-[11px] font-semibold" style={{ color: themeMeta.accentHex }}>
               {event.eventTypeLabel} &middot; {event.city}
             </div>
           </div>
@@ -475,9 +601,19 @@ export function MobileCardStudioView({
         {subTab === 'themes' && (
           <div className="pt-2 space-y-4">
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#6d1220] mb-2">
-                <Palette className="w-4 h-4" />
-                <span>Ready-Made Card Designs ({event.tradition})</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#6d1220]">
+                  <Palette className="w-4 h-4" />
+                  <span>Ready-Made Card Designs ({event.tradition})</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openExplorer('designs')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#fdf0f3] border border-[#6d1220]/30 text-[11px] font-bold text-[#6d1220] hover:bg-[#6d1220] hover:text-white transition-colors cursor-pointer"
+                >
+                  <Globe className="w-3 h-3" />
+                  <span>More &amp; Search Net</span>
+                </button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {catalogCards.map((c) => {
@@ -531,8 +667,82 @@ export function MobileCardStudioView({
             </div>
 
             <div>
-              <div className="text-xs font-bold text-[#1e1719] mb-2">Palette Accents</div>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#6d1220]">
+                  <Type className="w-4 h-4" />
+                  <span>Calligraphy &amp; Font Library</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openExplorer('fonts')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#fdf0f3] border border-[#6d1220]/30 text-[11px] font-bold text-[#6d1220] hover:bg-[#6d1220] hover:text-white transition-colors cursor-pointer"
+                >
+                  <Globe className="w-3 h-3" />
+                  <span>More &amp; Search Net</span>
+                </button>
+              </div>
+              {event.customFontName && (
+                <div className="mb-2 px-3 py-1.5 rounded-xl bg-[#fdf0f3] border border-[#c19a4b]/60 text-[11px] font-semibold text-[#6d1220] flex items-center justify-between">
+                  <span>
+                    Online Font:{' '}
+                    <strong style={{ fontFamily: `"${event.customFontName}", serif` }}>
+                      {event.customFontName}
+                    </strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openExplorer('fonts')}
+                    className="underline font-bold cursor-pointer"
+                  >
+                    Search Another
+                  </button>
+                </div>
+              )}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {FONT_PRESETS.map((fp) => {
+                  const activeFont = !event.customFontName && event.fontFamily === fp.id;
+                  return (
+                    <button
+                      key={fp.id}
+                      type="button"
+                      onClick={() =>
+                        void onPatchEvent(
+                          event,
+                          { fontFamily: fp.id, customFontName: '' },
+                          `Font switched to ${fp.label}.`
+                        )
+                      }
+                      className={`p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${
+                        activeFont
+                          ? 'bg-[#fdf0f3] border-[#6d1220] ring-1 ring-[#dcba6d]'
+                          : 'bg-[#faf6f4] border-[#e8dfe0] hover:border-[#6d1220]'
+                      }`}
+                    >
+                      <div className="text-[10px] font-semibold text-[#5c5054] truncate">
+                        {fp.label}
+                      </div>
+                      <div className={`${fp.cssClass} text-base text-[#1e1719] truncate mt-0.5`}>
+                        {event.couple || fp.previewText}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-bold text-[#1e1719]">Palette Accents</span>
+                <button
+                  type="button"
+                  onClick={() => openExplorer('colors')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#fdf0f3] border border-[#6d1220]/30 text-[11px] font-bold text-[#6d1220] hover:bg-[#6d1220] hover:text-white transition-colors cursor-pointer"
+                >
+                  <Palette className="w-3 h-3" />
+                  <span>More Themes &amp; Colors</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {COLOR_THEME_PRESETS.map((p) => (
                   <button
                     key={p.id}
@@ -540,12 +750,14 @@ export function MobileCardStudioView({
                     onClick={() =>
                       void onPatchEvent(
                         event,
-                        { colorTheme: p.id },
+                        { colorTheme: p.id, customBgHex: '', customAccentHex: '' },
                         `Color theme switched to ${p.label}.`
                       )
                     }
                     className={`p-2 rounded-xl border text-left cursor-pointer gt-card-lift ${
-                      event.colorTheme === p.id ? 'ring-2 ring-[#dcba6d] border-[#6d1220]' : 'border-[#e8dfe0]'
+                      !event.customBgHex && event.colorTheme === p.id
+                        ? 'ring-2 ring-[#dcba6d] border-[#6d1220]'
+                        : 'border-[#e8dfe0]'
                     }`}
                     style={{ backgroundColor: p.bgHex, color: p.textHex }}
                   >
@@ -601,17 +813,42 @@ export function MobileCardStudioView({
 
         {subTab === 'story' && (
           <div className="pt-2 space-y-3">
-            <div className="rounded-2xl bg-[#4a0c16] text-white p-5 text-center space-y-3">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#dcba6d]">
+            <div
+              className="rounded-2xl p-5 text-center space-y-3 border"
+              style={{
+                backgroundColor: themeMeta.bgHex,
+                borderColor: themeMeta.panelBorder,
+                color: themeMeta.textHex,
+              }}
+            >
+              <div
+                className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                style={{ color: themeMeta.accentHex }}
+              >
                 <Music className="w-4 h-4" />
                 <span>{event.songTitle}</span>
               </div>
-              <h4 className="font-serif text-xl font-bold">{event.couple}</h4>
-              <p className="text-xs text-[#ecd9e0] leading-relaxed">{event.wording}</p>
+              <h4
+                className={`${coupleFontClass} text-xl font-bold`}
+                style={
+                  event.customFontName
+                    ? { fontFamily: `"${event.customFontName}", serif` }
+                    : undefined
+                }
+              >
+                {event.couple}
+              </h4>
+              <p className="text-xs leading-relaxed" style={{ color: themeMeta.mutedTextHex }}>
+                {event.wording}
+              </p>
               <button
                 type="button"
                 onClick={handleToggleStory}
-                className="min-h-[40px] px-5 py-2 rounded-full bg-[#dcba6d] text-[#2b1904] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: themeMeta.accentHex,
+                  color: themeMeta.isDark ? '#2b1904' : '#ffffff',
+                }}
               >
                 {storyPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                 <span>{storyPlaying ? 'Pause Story Soundtrack' : 'Play Story & Music'}</span>
@@ -842,6 +1079,63 @@ export function MobileCardStudioView({
           window.history.pushState({}, '', rsvpUrl);
           window.dispatchEvent(new PopStateEvent('popstate'));
         }}
+      />
+
+      <DesignExplorerModal
+        open={explorerOpen}
+        initialSection={explorerSection}
+        couplePreview={event.couple}
+        activeCustomFontName={event.customFontName}
+        activeFontId={event.fontFamily}
+        activeColorThemeId={event.colorTheme}
+        activeBgHex={themeMeta.bgHex}
+        activeAccentHex={themeMeta.accentHex}
+        activeBgUrl={event.bgImageUrl}
+        onSelectWebFont={(familyName, fallbackFontId) => {
+          void onPatchEvent(
+            event,
+            { customFontName: familyName, fontFamily: fallbackFontId },
+            `Applied online font "${familyName}".`
+          );
+        }}
+        onSelectColorPalette={(palette) => {
+          void onPatchEvent(
+            event,
+            {
+              colorTheme: palette.presetId,
+              customBgHex: palette.bgHex,
+              customAccentHex: palette.accentHex,
+            },
+            `Applied "${palette.label}" color theme!`
+          );
+        }}
+        onPickCustomColors={(bgHex, accentHex) => {
+          void onPatchEvent(
+            event,
+            { customBgHex: bgHex, customAccentHex: accentHex },
+            'Applied custom stationery colors!'
+          );
+        }}
+        onSelectDesignCard={(card) => {
+          void onPatchEvent(
+            event,
+            {
+              cardTemplateId: card.id,
+              bgImageUrl: card.canvasImage,
+              dressCode: card.dressCode,
+              wording: card.invitationWording,
+            },
+            `Applied "${card.themeName}" design!`
+          );
+        }}
+        onSelectBackgroundUrl={(url, label) => {
+          void onPatchEvent(
+            event,
+            { bgImageUrl: url },
+            `Applied background "${label}".`
+          );
+        }}
+        onClose={() => setExplorerOpen(false)}
       />
     </div>
   );

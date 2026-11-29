@@ -135,7 +135,7 @@ export function AppWorkspaceView({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Host Add Guest Form, Smart Grouping & Check-In QR Modal
+  // Host Add Guest Form, Guest Circles & Check-In QR Modal
   const [showGuestForm, setShowGuestForm] = useState(false);
   const [newGuestName, setNewGuestName] = useState('');
   const [newGuestFamilySide, setNewGuestFamilySide] = useState<
@@ -147,7 +147,6 @@ export function AppWorkspaceView({
   const [guestStatusFilter, setGuestStatusFilter] = useState<'All' | 'Confirmed' | 'Pending' | 'Declined'>('All');
   const [guestDietaryFilter, setGuestDietaryFilter] = useState<string>('All');
   const [csvImporting, setCsvImporting] = useState(false);
-  const [aiBioLoadingId, setAiBioLoadingId] = useState<string | null>(null);
   const [keepsakeModalOpen, setKeepsakeModalOpen] = useState(false);
   const [desktopGuestView, setDesktopGuestView] = useState<'passes' | 'profile'>('passes');
   const [checkInQrOpen, setCheckInQrOpen] = useState(false);
@@ -164,12 +163,10 @@ export function AppWorkspaceView({
   const [todoAssignee, setTodoAssignee] = useState('Family Lead');
   const [todoPriority, setTodoPriority] = useState<'High' | 'Normal'>('High');
 
-  // Guest Saved Cards & QR / Link / Code Lookup State
+  // Guest Saved Cards & QR / Link / Code Lookup State (never pre-loads unedited sample events)
   const [savedGuestCodes, setSavedGuestCodes] = useState<string[]>(() => {
-    const initial = deepLinkedInviteCode
-      ? [deepLinkedInviteCode.toUpperCase(), 'GT-849210']
-      : ['GT-849210'];
-    if (typeof window === 'undefined') return Array.from(new Set(initial));
+    const initial = deepLinkedInviteCode ? [deepLinkedInviteCode.toUpperCase()] : [];
+    if (typeof window === 'undefined') return initial;
     try {
       const stored = window.localStorage.getItem('gt_guest_saved_codes');
       if (stored) {
@@ -186,10 +183,10 @@ export function AppWorkspaceView({
     } catch {
       // ignore storage errors
     }
-    return Array.from(new Set(initial));
+    return initial;
   });
   const [guestLookupCode, setGuestLookupCode] = useState(() =>
-    deepLinkedInviteCode ? deepLinkedInviteCode.toUpperCase() : 'GT-849210'
+    deepLinkedInviteCode ? deepLinkedInviteCode.toUpperCase() : ''
   );
   const [quickAddInput, setQuickAddInput] = useState('');
   const [quickAddBusy, setQuickAddBusy] = useState(false);
@@ -325,14 +322,20 @@ export function AppWorkspaceView({
   const safeEventIdx = Math.min(selectedEventIdx, Math.max(0, eventsList.length - 1));
   const activeEvent: AppEventRecord | undefined = eventsList[safeEventIdx] ?? eventsList[0];
 
+  const livePublishedEvents = eventsList.filter(
+    (ev) => !ev.isSample && ev.status === 'published' && ev.isActive
+  );
+
   const savedGuestEvents: AppEventRecord[] = savedGuestCodes
-    .map((code) => eventsList.find((ev) => ev.eventCode.toLowerCase() === code.toLowerCase()))
+    .map((code) =>
+      livePublishedEvents.find((ev) => ev.eventCode.toLowerCase() === code.toLowerCase())
+    )
     .filter((ev): ev is AppEventRecord => Boolean(ev));
 
   const guestMatchedEvent: AppEventRecord | undefined =
-    eventsList.find((ev) => ev.eventCode.toLowerCase() === guestLookupCode.trim().toLowerCase()) ??
-    savedGuestEvents[0] ??
-    activeEvent;
+    livePublishedEvents.find(
+      (ev) => ev.eventCode.toLowerCase() === guestLookupCode.trim().toLowerCase()
+    ) ?? savedGuestEvents[0];
 
   const activeCountdown = useEventCountdown(activeEvent?.date);
   const guestCountdown = useEventCountdown(guestMatchedEvent?.date);
@@ -401,6 +404,12 @@ export function AppWorkspaceView({
   };
 
   const handleToggleEventActive = async (ev: AppEventRecord) => {
+    if (ev.isSample) {
+      setEditingEvent(ev);
+      setCreatorOpen(true);
+      toast('Add your own event info and save before enabling this event.');
+      return;
+    }
     const res = await fetch(`/api/app/events/${ev.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -413,6 +422,12 @@ export function AppWorkspaceView({
   };
 
   const handleToggleEventStatus = async (ev: AppEventRecord) => {
+    if (ev.isSample) {
+      setEditingEvent(ev);
+      setCreatorOpen(true);
+      toast('Add your own event info and save before publishing this event.');
+      return;
+    }
     const nextStatus = ev.status === 'draft' ? 'published' : 'draft';
     const res = await fetch(`/api/app/events/${ev.id}`, {
       method: 'PATCH',
@@ -604,7 +619,7 @@ export function AppWorkspaceView({
       setNewGuestName('');
       setShowGuestForm(false);
       await loadState();
-      toast('Guest added to live Smart Group & RSVP ledger.');
+      toast('Guest added to Guest Circle & RSVP ledger.');
     }
   };
 
@@ -643,45 +658,11 @@ export function AppWorkspaceView({
       if (res.ok) {
         await loadState();
         triggerHaptic('success');
-        toast(`Imported ${rows.length} guests with Smart Grouping classification!`);
+        toast(`Imported ${rows.length} guests into Guest Circles.`);
       }
     } finally {
       setCsvImporting(false);
       e.target.value = '';
-    }
-  };
-
-  const handleGenerateGuestAiBio = async (
-    guestId: string,
-    guestName: string,
-    familySide: string,
-    ceremony: string
-  ) => {
-    if (!activeEvent) return;
-    setAiBioLoadingId(guestId);
-    try {
-      const res = await fetch('/api/ai/guest-bio', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          guestId,
-          guestName,
-          familySide,
-          ceremony,
-          eventTitle: activeEvent.title,
-        }),
-      });
-      const json = (await res.json()) as { bio?: string; error?: string };
-      if (!res.ok) {
-        toast(json.error || 'Could not generate AI guest bio.');
-      } else {
-        await loadState();
-        toast(`AI Meet the Guest bio saved for ${guestName}.`);
-      }
-    } catch {
-      toast('Network error contacting AI guest concierge.');
-    } finally {
-      setAiBioLoadingId(null);
     }
   };
 
@@ -777,7 +758,7 @@ export function AppWorkspaceView({
     { id: 'spaces', label: 'Timeline, Map & Wishes', icon: Palette },
     {
       id: 'guests',
-      label: 'Smart Guest RSVPs',
+      label: 'Guest Circles & RSVPs',
       icon: Users,
       count: String(eventGuests.length),
     },
@@ -1106,6 +1087,63 @@ export function AppWorkspaceView({
                 onToast={toast}
               />
             )}
+
+            {workspaceMode === 'guest' &&
+              (!isNativeMobileMode || guestTab === 'card') &&
+              !guestMatchedEvent && (
+                <div className="max-w-2xl mx-auto bg-white border border-[#e8dfe0] rounded-3xl p-6 sm:p-8 text-center space-y-4 gt-shadow-card">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#6d1220]">
+                    Guest Invitation Passes
+                  </div>
+                  <h2 className="font-serif text-2xl font-bold text-[#1e1719]">
+                    No active invitation loaded yet
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#5c5054] max-w-md mx-auto leading-relaxed">
+                    Sample events stay disabled until a host adds their own details and publishes live. Paste a live invite link or scan a QR pass below.
+                  </p>
+                  <form onSubmit={handleQuickAddCardSubmit} className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
+                    <input
+                      type="text"
+                      value={quickAddInput}
+                      onChange={(e) => {
+                        setQuickAddInput(e.target.value);
+                        setQuickAddError(null);
+                      }}
+                      placeholder="Paste invite link or event code"
+                      className="flex-1 min-h-[44px] px-3.5 py-2 text-xs sm:text-sm bg-[#faf6f4] border border-[#e8dfe0] rounded-xl font-mono"
+                    />
+                    <button
+                      type="submit"
+                      disabled={quickAddBusy || !quickAddInput.trim()}
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0e7a5f] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {quickAddBusy ? 'Finding...' : 'Open Card'}
+                    </button>
+                  </form>
+                  {quickAddError && (
+                    <div className="text-xs font-medium text-[#6d1220] bg-[#fdf0f3] border border-[#6d1220]/25 rounded-xl px-3.5 py-2 max-w-md mx-auto">
+                      {quickAddError}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setScannerOpen(true)}
+                      className="min-h-[42px] px-4 py-2 rounded-xl bg-maroon-gradient text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Camera className="w-4 h-4 text-[#dcba6d]" aria-hidden="true" />
+                      <span>Scan QR Pass</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWorkspaceMode('host')}
+                      className="min-h-[42px] px-4 py-2 rounded-xl bg-[#faf6f4] border border-[#e8dfe0] text-xs font-bold text-[#1e1719] cursor-pointer"
+                    >
+                      Switch to Host Mode
+                    </button>
+                  </div>
+                </div>
+              )}
 
             {workspaceMode === 'guest' &&
               (!isNativeMobileMode || guestTab === 'card') &&
@@ -1480,6 +1518,12 @@ export function AppWorkspaceView({
                   setMobileShellTab('plan');
                   setMobilePlanSubTab('budget');
                 }}
+                onEditEvent={(ev) => {
+                  const idx = eventsList.findIndex((item) => item.id === ev.id);
+                  if (idx >= 0) setSelectedEventIdx(idx);
+                  setEditingEvent(ev);
+                  setCreatorOpen(true);
+                }}
                 onStartCreateEvent={() => {
                   setEditingEvent(null);
                   setCreatorOpen(true);
@@ -1524,6 +1568,10 @@ export function AppWorkspaceView({
                   onOpenCheckInQr={() => {
                     setCheckInGuestId(null);
                     setCheckInQrOpen(true);
+                  }}
+                  onEditEvent={() => {
+                    setEditingEvent(activeEvent);
+                    setCreatorOpen(true);
                   }}
                   onToast={toast}
                 />
@@ -1645,13 +1693,26 @@ export function AppWorkspaceView({
                   <div className="flex gap-2 overflow-x-auto pb-1 snap-x no-scrollbar">
                     {eventsList.map((ev, idx) => {
                       const selected = safeEventIdx === idx;
-                      const stateLabel =
-                        ev.status === 'draft' ? 'Draft' : ev.isActive ? 'Live' : 'Paused';
+                      const stateLabel = ev.isSample
+                        ? 'Sample (Disabled)'
+                        : ev.status === 'draft'
+                        ? 'Draft'
+                        : ev.isActive
+                        ? 'Live'
+                        : 'Paused';
                       return (
                         <button
                           key={ev.id}
                           type="button"
-                          onClick={() => setSelectedEventIdx(idx)}
+                          onClick={() => {
+                            if (selected || ev.isSample) {
+                              setSelectedEventIdx(idx);
+                              setEditingEvent(ev);
+                              setCreatorOpen(true);
+                            } else {
+                              setSelectedEventIdx(idx);
+                            }
+                          }}
                           className={`snap-start min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 ${
                             selected
                               ? 'bg-[#6d1220] text-white'
@@ -1947,6 +2008,10 @@ export function AppWorkspaceView({
                     <DedicatedEventPage
                       event={activeEvent}
                       embedded
+                      onEditEvent={() => {
+                        setEditingEvent(activeEvent);
+                        setCreatorOpen(true);
+                      }}
                       onOpenPrintKeepsake={() => setKeepsakeModalOpen(true)}
                       onClaimGift={(itemId) => void handleClaimGift(activeEvent.id, itemId)}
                     />
@@ -1967,12 +2032,20 @@ export function AppWorkspaceView({
                         setCheckInGuestId(null);
                         setCheckInQrOpen(true);
                       }}
+                      onEditEvent={() => {
+                        setEditingEvent(activeEvent);
+                        setCreatorOpen(true);
+                      }}
                       onToast={toast}
                     />
 
                     <DedicatedEventPage
                       event={activeEvent}
                       embedded
+                      onEditEvent={() => {
+                        setEditingEvent(activeEvent);
+                        setCreatorOpen(true);
+                      }}
                       onOpenPrintKeepsake={() => setKeepsakeModalOpen(true)}
                       onClaimGift={(itemId) => void handleClaimGift(activeEvent.id, itemId)}
                     />
@@ -2295,7 +2368,7 @@ export function AppWorkspaceView({
                   />
                 )}
 
-                {/* ================= TAB: GUESTS, SMART GROUPING, CSV UPLOAD & AI BIOS ================= */}
+                {/* ================= TAB: GUESTS, GUEST CIRCLES & CSV UPLOAD ================= */}
                 {activeTab === 'guests' && activeEvent && (() => {
                   const SMART_GROUPS: (SmartGuestGroupTag | 'All')[] = [
                     'All',
@@ -2319,10 +2392,10 @@ export function AppWorkspaceView({
                     <div className="p-5 border-b border-[#e8dfe0] flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <h2 className="font-serif text-xl font-bold text-[#1e1719]">
-                          Smart Guest Grouping &amp; RSVP Ledger &middot; {activeEvent.couple}
+                          Guest Circles &amp; RSVP Ledger &middot; {activeEvent.couple}
                         </h2>
                         <p className="text-xs text-[#5c5054]">
-                          Auto-categorized by family relationship, friend circles &amp; cultural affinity ({activeEvent.eventCode})
+                          Organized by family relationship, friend circles &amp; cultural affinity ({activeEvent.eventCode})
                         </p>
                       </div>
 
@@ -2464,7 +2537,7 @@ export function AppWorkspaceView({
                         </label>
                         <label className="block">
                           <span className="block text-xs font-semibold text-[#5c5054] mb-1">
-                            Smart Circle
+                            Guest Circle
                           </span>
                           <select
                             value={newGuestFamilySide}
@@ -2523,14 +2596,13 @@ export function AppWorkspaceView({
 
                     {filteredEventGuests.length === 0 ? (
                       <div className="p-8 text-center text-xs text-[#5c5054]">
-                        No guest parties match your active Smart Group or filter.
+                        No guest parties match your active Guest Circle or filter.
                       </div>
                     ) : (
                       <div className="divide-y divide-[#e8dfe0]">
                         {filteredEventGuests.map((g) => {
                           const guestCheckInCode =
                             g.checkInCode || buildGuestCheckInCode(activeEvent.eventCode, g.id);
-                          const isBusyBio = aiBioLoadingId === g.id;
                           return (
                             <div
                               key={g.id}
@@ -2552,11 +2624,6 @@ export function AppWorkspaceView({
                                   </span>{' '}
                                   &middot; {g.updatedAt}
                                 </div>
-                                {g.aiBio && (
-                                  <p className="text-[11px] italic text-[#5c5054] bg-[#faf6f4] border border-[#e8dfe0] rounded-lg px-2.5 py-1 inline-block">
-                                    AI Concierge: &ldquo;{g.aiBio}&rdquo;
-                                  </p>
-                                )}
                               </div>
 
                               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -2571,26 +2638,6 @@ export function AppWorkspaceView({
                                 >
                                   {g.status}
                                 </span>
-                                <button
-                                  type="button"
-                                  disabled={isBusyBio}
-                                  onClick={() =>
-                                    void handleGenerateGuestAiBio(
-                                      g.id,
-                                      g.name,
-                                      g.familySide,
-                                      g.ceremony
-                                    )
-                                  }
-                                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#faf6f4] border border-[#e8dfe0] hover:border-[#6d1220] text-[#6d1220] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-55"
-                                >
-                                  {isBusyBio ? (
-                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                  ) : (
-                                    <Sparkles className="w-3.5 h-3.5 text-[#c19a4b]" aria-hidden="true" />
-                                  )}
-                                  <span>{g.aiBio ? 'Refresh AI Bio' : 'AI Bio'}</span>
-                                </button>
                                 <button
                                   type="button"
                                   onClick={() => {

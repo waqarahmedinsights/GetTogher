@@ -28,6 +28,7 @@ interface MobileHomeHubViewProps {
   selectedEventIdx: number;
   onSelectEventAndOpenCard: (idx: number) => void;
   onSelectEventAndOpenPlan: (idx: number) => void;
+  onEditEvent: (ev: AppEventRecord) => void;
   onStartCreateEvent: () => void;
   onResumeDraft: (ev: AppEventRecord) => void;
   onDeleteDraft: (ev: AppEventRecord) => Promise<void> | void;
@@ -95,6 +96,7 @@ export function MobileHomeHubView({
   selectedEventIdx,
   onSelectEventAndOpenCard,
   onSelectEventAndOpenPlan,
+  onEditEvent,
   onStartCreateEvent,
   onResumeDraft,
   onDeleteDraft,
@@ -120,14 +122,23 @@ export function MobileHomeHubView({
   const firstName = userName.trim().split(/\s+/)[0] || 'Guest';
   const q = searchQuery.trim().toLowerCase();
 
+  const liveUserEvents = useMemo(
+    () => events.filter((e) => !e.isSample && e.status === 'published' && e.isActive),
+    [events]
+  );
+
   const publishedOrFirstEvent = useMemo(() => {
-    return events[selectedEventIdx] ?? events.find((e) => e.status === 'published') ?? events[0];
-  }, [events, selectedEventIdx]);
+    const selected = events[selectedEventIdx];
+    if (selected && !selected.isSample && selected.status === 'published' && selected.isActive) {
+      return selected;
+    }
+    return liveUserEvents[0];
+  }, [events, selectedEventIdx, liveUserEvents]);
 
   const countdown = useEventCountdown(publishedOrFirstEvent?.date || '');
 
   const draftEvents = useMemo(
-    () => events.filter((e) => e.status === 'draft'),
+    () => events.filter((e) => e.status === 'draft' || e.isSample),
     [events]
   );
 
@@ -167,13 +178,16 @@ export function MobileHomeHubView({
     return (matched.length > 0 ? matched : base).slice(0, 3);
   }, [approvedVendors, vendors, dealCategory]);
 
-  // Dynamic Celebration Journey Completion Check
+  // Dynamic Celebration Journey Completion Check (ignores sample events until user adds info)
   const journeySteps = useMemo(() => {
-    const hasEvent = events.length > 0;
-    const hasDesign = events.some((e) => e.status === 'published' || Boolean(e.wording));
-    const hasGuests = guests.length > 0;
-    const hasLiveInvite = events.some((e) => e.isActive);
-    const hasConfirmed = guests.some((g) => g.status === 'Confirmed');
+    const userEvents = events.filter((e) => !e.isSample);
+    const hasEvent = userEvents.length > 0;
+    const hasDesign = userEvents.some((e) => e.status === 'published' || Boolean(e.wording));
+    const userEventCodes = new Set(userEvents.map((e) => e.eventCode.toLowerCase()));
+    const userGuests = guests.filter((g) => userEventCodes.has(g.eventCode.toLowerCase()));
+    const hasGuests = userGuests.length > 0;
+    const hasLiveInvite = userEvents.some((e) => e.isActive);
+    const hasConfirmed = userGuests.some((g) => g.status === 'Confirmed');
 
     return [
       { num: 1, title: 'Create your event', done: hasEvent },
@@ -306,8 +320,31 @@ export function MobileHomeHubView({
         </button>
       </div>
 
-      {/* MAROON "UP NEXT" HERO LIVE COUNTDOWN BANNER */}
-      {publishedOrFirstEvent && (
+      {/* MAROON "UP NEXT" HERO LIVE COUNTDOWN BANNER (Only when user has an active published event) */}
+      {!publishedOrFirstEvent ? (
+        <section
+          aria-label="Create your first live event"
+          className="gt-royal-surface rounded-3xl text-white p-5 space-y-3 shadow-md border border-[#dcba6d]/25"
+        >
+          <div className="text-[11px] font-bold tracking-wide text-[#dcba6d]">
+            Ready When You Are
+          </div>
+          <h2 className="font-serif text-xl font-bold text-white leading-snug">
+            No live event active yet
+          </h2>
+          <p className="text-xs text-[#f3dde2] leading-relaxed">
+            Sample templates stay paused in Drafts until you add your own names, date, and venue.
+          </p>
+          <button
+            type="button"
+            onClick={onStartCreateEvent}
+            className="gt-tactile min-h-[44px] px-5 py-2.5 rounded-xl bg-gold-gradient text-[#2b1904] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <CalendarPlus className="w-4 h-4" aria-hidden="true" />
+            <span>Add Your Event Info</span>
+          </button>
+        </section>
+      ) : (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -432,33 +469,51 @@ export function MobileHomeHubView({
         </button>
       </div>
 
-      {/* Drafts Section (Matches Drafts -> Resume / Delete) */}
+      {/* Drafts & Sample Templates (Click anywhere to add your info & edit) */}
       {draftEvents.length > 0 && (
         <div className="bg-white border border-[#e8dfe0] rounded-3xl p-5 space-y-3 shadow-xs">
-          <h2 className="font-serif text-lg font-bold text-[#6d1220]">Drafts</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-serif text-lg font-bold text-[#6d1220]">Drafts &amp; Templates</h2>
+            <span className="text-[11px] text-[#5c5054]">Tap any card to edit</span>
+          </div>
           <div className="space-y-2.5">
             {draftEvents.map((ev) => (
               <div
                 key={ev.id}
-                className="p-3 rounded-2xl bg-[#faf6f4] border border-[#e8dfe0] flex items-center justify-between gap-2.5"
+                role="button"
+                tabIndex={0}
+                onClick={() => onEditEvent(ev)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onEditEvent(ev);
+                  }
+                }}
+                className="p-3 rounded-2xl bg-[#faf6f4] border border-[#e8dfe0] hover:border-[#6d1220] flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
               >
                 <div className="min-w-0">
                   <div className="font-bold text-sm text-[#1e1719] truncate">{ev.couple}</div>
                   <div className="text-[11px] text-[#5c5054] truncate">
-                    {ev.eventTypeLabel} &middot; {ev.eventCode}
+                    {ev.isSample ? 'Sample template · Tap to add your info' : `${ev.eventTypeLabel} · ${ev.eventCode}`}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => onResumeDraft(ev)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onResumeDraft(ev);
+                    }}
                     className="min-h-[36px] px-4 py-1.5 rounded-full bg-[#6d1220] text-white text-xs font-bold cursor-pointer"
                   >
-                    Resume
+                    {ev.isSample ? 'Add Info' : 'Edit'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => void onDeleteDraft(ev)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void onDeleteDraft(ev);
+                    }}
                     aria-label={`Delete draft ${ev.couple}`}
                     className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white border border-[#e8dfe0] hover:border-[#6d1220] text-xs font-semibold text-[#6d1220] inline-flex items-center gap-1 cursor-pointer"
                   >
@@ -517,7 +572,7 @@ export function MobileHomeHubView({
                 <button
                   key={ev.id}
                   type="button"
-                  onClick={() => onSelectEventAndOpenCard(Math.max(0, originalIdx))}
+                  onClick={() => onEditEvent(ev)}
                   className={`w-full p-3 rounded-2xl border text-left transition-colors flex items-center gap-3 cursor-pointer ${
                     isSelected
                       ? 'bg-[#fdf7f3] border-[#6d1220]'
@@ -532,16 +587,16 @@ export function MobileHomeHubView({
                   <div className="min-w-0 flex-1">
                     <div className="font-bold text-sm text-[#1e1719] truncate">{ev.couple}</div>
                     <div className="text-[11px] text-[#5c5054] truncate">
-                      {ev.eventTypeLabel} &middot; {ev.city}
+                      {ev.eventTypeLabel} &middot; {ev.city} &middot;{' '}
+                      {ev.isSample ? 'Sample (Disabled)' : ev.isActive ? 'Live' : 'Draft'}
                     </div>
                     <div className="mt-0.5 text-[11px] font-semibold text-[#6d1220] tabular-nums">
-                      {eventGuestCount || ev.confirmedGuests + ev.pendingGuests} guests
-                      <span className="mx-1.5 text-[#8a7c80]">&middot;</span>
-                      <span className="text-[#0e7a5f]">
-                        {confirmedCount || ev.confirmedGuests} confirmed
-                      </span>
+                      {ev.isSample
+                        ? 'Tap to add your own details & enable'
+                        : `${eventGuestCount || ev.confirmedGuests + ev.pendingGuests} guests · ${confirmedCount || ev.confirmedGuests} confirmed`}
                     </div>
                   </div>
+                  <span className="text-[11px] font-bold text-[#6d1220] shrink-0">Edit</span>
                   <ArrowRight className="w-4 h-4 text-[#8a7c80] shrink-0" />
                 </button>
               );
@@ -669,17 +724,17 @@ export function MobileHomeHubView({
         </div>
       </section>
 
-      {/* Recently Viewed Strip */}
+      {/* Recently Viewed Strip (Click to edit directly) */}
       {events.length > 0 && (
         <section className="space-y-2.5" aria-label="Recently viewed events">
           <h2 className="font-serif text-lg font-bold text-[#6d1220]">Recently Viewed</h2>
           <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
-            {events.slice(0, 3).map((ev, idx) => (
+            {events.slice(0, 3).map((ev) => (
               <button
                 key={ev.id}
                 type="button"
-                onClick={() => onSelectEventAndOpenCard(idx)}
-                className="w-36 shrink-0 rounded-2xl bg-white border border-[#e8dfe0] overflow-hidden text-left cursor-pointer"
+                onClick={() => onEditEvent(ev)}
+                className="w-36 shrink-0 rounded-2xl bg-white border border-[#e8dfe0] hover:border-[#6d1220] overflow-hidden text-left cursor-pointer transition-colors"
               >
                 <img
                   src={ev.bgImageUrl || '/src/assets/images/einvite_maroon_nikah_1795762527867.jpg'}
@@ -688,7 +743,9 @@ export function MobileHomeHubView({
                 />
                 <div className="p-2.5">
                   <div className="font-bold text-xs text-[#1e1719] truncate">{ev.couple}</div>
-                  <div className="text-[10px] text-[#5c5054] truncate">{ev.eventCode}</div>
+                  <div className="text-[10px] text-[#5c5054] truncate">
+                    {ev.isSample ? 'Tap to edit' : ev.eventCode}
+                  </div>
                 </div>
               </button>
             ))}

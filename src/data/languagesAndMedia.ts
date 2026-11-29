@@ -339,11 +339,16 @@ export const FONT_PRESETS: {
   label: string;
   previewText: string;
   cssClass: string;
+  category: 'Script' | 'Serif' | 'Display' | 'Modern';
 }[] = [
-  { id: 'serif-editorial', label: 'Playfair Editorial', previewText: 'Aa Bb Cc', cssClass: 'font-serif' },
-  { id: 'calligraphic', label: 'Calligraphic Script', previewText: 'Aa Bb Cc', cssClass: 'font-serif italic' },
-  { id: 'modern-sans', label: 'Clean Modern Sans', previewText: 'Aa Bb Cc', cssClass: 'font-sans tracking-wide' },
-  { id: 'heritage-display', label: 'Royal Heritage Caps', previewText: 'AA BB CC', cssClass: 'font-serif tracking-wider uppercase' },
+  { id: 'calligraphic', label: 'Great Vibes Script', previewText: 'Saira & Zain', cssClass: 'gt-font-calligraphic', category: 'Script' },
+  { id: 'copperplate-script', label: 'Pinyon Copperplate', previewText: 'Saira & Zain', cssClass: 'gt-font-copperplate', category: 'Script' },
+  { id: 'brush-romance', label: 'Alex Brush Swash', previewText: 'Saira & Zain', cssClass: 'gt-font-brush', category: 'Script' },
+  { id: 'cormorant-arch', label: 'Cormorant Arch', previewText: 'Saira & Zain', cssClass: 'gt-font-cormorant', category: 'Serif' },
+  { id: 'serif-editorial', label: 'Playfair Editorial', previewText: 'Saira & Zain', cssClass: 'gt-font-serif', category: 'Serif' },
+  { id: 'vogue-bodoni', label: 'Bodoni Couture', previewText: 'Saira & Zain', cssClass: 'gt-font-bodoni', category: 'Serif' },
+  { id: 'heritage-display', label: 'Cinzel Royal Caps', previewText: 'SAIRA & ZAIN', cssClass: 'gt-font-heritage', category: 'Display' },
+  { id: 'modern-sans', label: 'Studio Modern', previewText: 'Saira & Zain', cssClass: 'gt-font-modern', category: 'Modern' },
 ];
 
 export const COLOR_THEME_PRESETS: {
@@ -354,12 +359,16 @@ export const COLOR_THEME_PRESETS: {
   textHex: string;
   isDark: boolean;
 }[] = [
-  { id: 'maroon-gold', label: 'Maroon & Gold', bgHex: '#4a0c16', accentHex: '#dcba6d', textHex: '#fdf8f5', isDark: true },
-  { id: 'emerald-gold', label: 'Emerald & Foil', bgHex: '#064e3b', accentHex: '#fde68a', textHex: '#f0fdf4', isDark: true },
-  { id: 'corporate-slate', label: 'Executive Midnight', bgHex: '#0f172a', accentHex: '#e2b969', textHex: '#f8fafc', isDark: true },
-  { id: 'saffron-crimson', label: 'Saffron & Crimson', bgHex: '#7c2d12', accentHex: '#fef08a', textHex: '#fff7ed', isDark: true },
-  { id: 'navy-champagne', label: 'Royal Navy Silk', bgHex: '#172554', accentHex: '#f5d08a', textHex: '#eff6ff', isDark: true },
-  { id: 'blush-rose', label: 'Ivory & Rose Gold', bgHex: '#fdf2f4', accentHex: '#6d1220', textHex: '#2c0b13', isDark: false },
+  { id: 'maroon-gold', label: 'Burgundy & Gold', bgHex: '#4a0c16', accentHex: '#dcba6d', textHex: '#fdf8f5', isDark: true },
+  { id: 'emerald-gold', label: 'Emerald Mughal', bgHex: '#064e3b', accentHex: '#fde68a', textHex: '#f0fdf4', isDark: true },
+  { id: 'blush-rose', label: 'Ivory & Blush', bgHex: '#fdf6f2', accentHex: '#8d6528', textHex: '#2c1e20', isDark: false },
+  { id: 'sage-botanical', label: 'Sage Botanical', bgHex: '#f2f5f0', accentHex: '#2d5a42', textHex: '#1b3024', isDark: false },
+  { id: 'dusty-rose-gold', label: 'Dusty Rose Silk', bgHex: '#faf0f2', accentHex: '#9d4358', textHex: '#3c1621', isDark: false },
+  { id: 'terracotta-ivory', label: 'Linen & Clay', bgHex: '#fbf5ee', accentHex: '#a34828', textHex: '#331c14', isDark: false },
+  { id: 'saffron-crimson', label: 'Saffron Crimson', bgHex: '#7c2d12', accentHex: '#fef08a', textHex: '#fff7ed', isDark: true },
+  { id: 'navy-champagne', label: 'Midnight Navy', bgHex: '#172554', accentHex: '#f5d08a', textHex: '#eff6ff', isDark: true },
+  { id: 'velvet-plum', label: 'Velvet Plum', bgHex: '#3b0a2a', accentHex: '#f3d19c', textHex: '#fdf4f8', isDark: true },
+  { id: 'corporate-slate', label: 'Obsidian Slate', bgHex: '#0f172a', accentHex: '#e2b969', textHex: '#f8fafc', isDark: true },
 ];
 
 export function getColorTheme(id: EventColorThemeId) {
@@ -367,16 +376,18 @@ export function getColorTheme(id: EventColorThemeId) {
 }
 
 export function getFontClass(id: EventFontFamily): string {
-  return FONT_PRESETS.find((f) => f.id === id)?.cssClass ?? 'font-serif';
+  return FONT_PRESETS.find((f) => f.id === id)?.cssClass ?? 'gt-font-serif';
 }
 
 export const EVENT_BG_PRESETS = [
-  { id: 'bg-maroon', label: 'Mughal Nikah Silk', url: '/src/assets/images/einvite_maroon_nikah_1795762527867.jpg' },
-  { id: 'bg-corp', label: 'Executive Awards Ballroom', url: '/src/assets/images/couple_illust_gala_1795763752836.jpg' },
-  { id: 'bg-emerald', label: 'Emerald Lanterns', url: '/src/assets/images/einvite_emerald_mehndi_1795762529749.jpg' },
-  { id: 'bg-vivah', label: 'Sandstone Saffron Lotus', url: '/src/assets/images/einvite_saffron_vivah_1795762529813.jpg' },
-  { id: 'bg-chapel', label: 'Ivory Wax Seal Botanical', url: '/src/assets/images/einvite_ivory_chapel_1795762530120.jpg' },
-  { id: 'bg-kids', label: 'Kids Storybook Fairytale', url: '/src/assets/images/kids_birthday_storybook_1795764185813.jpg' },
+  { id: 'bg-ivory-arch', label: 'Ivory Olive Arch', url: '/src/assets/images/pinterest_ivory_botanical_arch_1795962954838.jpg', isDark: false, themeId: 'sage-botanical' as EventColorThemeId },
+  { id: 'bg-blush-watercolor', label: 'Blush Rose Cotton', url: '/src/assets/images/pinterest_blush_watercolor_gold_1795962957254.jpg', isDark: false, themeId: 'dusty-rose-gold' as EventColorThemeId },
+  { id: 'bg-maroon-arch', label: 'Burgundy Foil Arch', url: '/src/assets/images/pinterest_maroon_foil_crest_1795962956020.jpg', isDark: true, themeId: 'maroon-gold' as EventColorThemeId },
+  { id: 'bg-emerald-mughal', label: 'Emerald Mughal', url: '/src/assets/images/pinterest_emerald_velvet_arch_1795962955712.jpg', isDark: true, themeId: 'emerald-gold' as EventColorThemeId },
+  { id: 'bg-saffron-vivah', label: 'Saffron Mandap', url: '/src/assets/images/einvite_saffron_vivah_1795762529813.jpg', isDark: false, themeId: 'terracotta-ivory' as EventColorThemeId },
+  { id: 'bg-midnight-stars', label: 'Midnight Lanterns', url: '/src/assets/images/einvite_midnight_qawwali_1795762789713.jpg', isDark: true, themeId: 'navy-champagne' as EventColorThemeId },
+  { id: 'bg-ivory-chapel', label: 'Chapel Wax Seal', url: '/src/assets/images/einvite_ivory_chapel_1795762530120.jpg', isDark: false, themeId: 'blush-rose' as EventColorThemeId },
+  { id: 'bg-kids-story', label: 'Storybook Fairytale', url: '/src/assets/images/kids_birthday_storybook_1795764185813.jpg', isDark: false, themeId: 'dusty-rose-gold' as EventColorThemeId },
 ];
 
 export const EVENT_ANIMATION_PRESETS: { id: EventAnimationStyle; label: string; desc: string }[] = [

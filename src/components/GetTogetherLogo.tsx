@@ -18,22 +18,47 @@ export function GetTogetherAppIcon({
 }) {
   const dimClass =
     size === 'xs'
-      ? 'w-7 h-7 rounded-lg p-0.5'
+      ? 'w-7 h-7 rounded-lg'
       : size === 'sm'
-      ? 'w-9 h-9 rounded-xl p-1'
+      ? 'w-9 h-9 rounded-xl'
       : size === 'lg'
-      ? 'w-14 h-14 rounded-2xl p-1.5'
-      : 'w-10 h-10 rounded-xl p-1';
+      ? 'w-14 h-14 rounded-2xl'
+      : 'w-10 h-10 rounded-xl';
   return (
     <span
-      className={`inline-flex items-center justify-center bg-white border border-[#dcba6d]/60 shadow-xs shrink-0 overflow-hidden ${dimClass} ${className}`}
+      className={`inline-flex items-center justify-center bg-gradient-to-br from-[#fffaf2] via-[#f8efdb] to-[#ebd4a4] border border-[#dcba6d] shadow-xs shrink-0 overflow-hidden ${dimClass} ${className}`}
     >
-      <img
-        src={LOGO_PATHS.whiteBg}
-        alt="GetTogether app icon"
-        referrerPolicy="no-referrer"
-        className="w-full h-full object-contain"
-      />
+      <svg
+        viewBox="0 0 40 40"
+        className="w-[78%] h-[78%]"
+        fill="none"
+        aria-label="GetTogether emblem"
+      >
+        <defs>
+          <linearGradient id="gtSealRing" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#9d1735" />
+            <stop offset="100%" stopColor="#4a0c16" />
+          </linearGradient>
+        </defs>
+        <circle
+          cx="15.5"
+          cy="20.5"
+          r="9"
+          stroke="url(#gtSealRing)"
+          strokeWidth="2.4"
+        />
+        <circle
+          cx="24.5"
+          cy="20.5"
+          r="9"
+          stroke="#9b6f1e"
+          strokeWidth="2.4"
+        />
+        <path
+          d="M20 7.5L21.6 11.4L25.5 13L21.6 14.6L20 18.5L18.4 14.6L14.5 13L18.4 11.4L20 7.5Z"
+          fill="#6d1220"
+        />
+      </svg>
     </span>
   );
 }

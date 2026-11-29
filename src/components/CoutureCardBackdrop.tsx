@@ -1,4 +1,5 @@
 import { PinterestDesignStyle } from '../types/cardStudio';
+import { hexToRgba, isHexDark } from '../utils/contrastTheme';
 
 interface CoutureCardBackdropProps {
   isDark: boolean;
@@ -17,10 +18,10 @@ function resolveStationeryGradient(
   designStyle: PinterestDesignStyle | undefined
 ): string {
   if (bgHex && !isDark) {
-    return `radial-gradient(circle at 18% 12%, rgba(220,186,109,0.22) 0%, transparent 48%), radial-gradient(circle at 86% 90%, rgba(109,18,32,0.08) 0%, transparent 52%), linear-gradient(155deg, #fffdf9 0%, ${bgHex} 56%, #f4ebe4 100%)`;
+    return `radial-gradient(circle at 18% 12%, rgba(220,186,109,0.22) 0%, transparent 48%), radial-gradient(circle at 86% 90%, rgba(109,18,32,0.08) 0%, transparent 52%), linear-gradient(155deg, #fffdf9 0%, ${bgHex} 60%, ${bgHex} 100%)`;
   }
   if (bgHex && isDark) {
-    return `radial-gradient(circle at 85% 15%, rgba(220,186,109,0.20) 0%, transparent 45%), radial-gradient(circle at 15% 88%, rgba(164,19,60,0.30) 0%, transparent 50%), linear-gradient(155deg, ${bgHex} 0%, #1d050a 100%)`;
+    return `radial-gradient(circle at 85% 15%, rgba(220,186,109,0.20) 0%, transparent 45%), radial-gradient(circle at 15% 88%, rgba(164,19,60,0.22) 0%, transparent 50%), linear-gradient(155deg, ${bgHex} 0%, ${bgHex} 58%, #140307 100%)`;
   }
 
   if (designStyle === 'kids-storybook') {
@@ -55,10 +56,29 @@ export function CoutureCardBackdrop({
   tradition,
   compact = false,
 }: CoutureCardBackdropProps) {
-  const background = resolveStationeryGradient(isDark, bgHex, tradition, designStyle);
-  const strokeColor = accentColor || (isDark ? '#dcba6d' : '#9b7427');
+  const effectiveDark = bgHex ? isHexDark(bgHex, isDark) : isDark;
+  const background = resolveStationeryGradient(effectiveDark, bgHex, tradition, designStyle);
+  const strokeColor = accentColor || (effectiveDark ? '#dcba6d' : '#8a6116');
   const insetOuter = compact ? 'inset-1.5' : 'inset-2.5';
   const insetInner = compact ? 'inset-2.5' : 'inset-4';
+
+  const isTextFreePinterestCanvas =
+    Boolean(bgImageUrl) &&
+    (bgImageUrl!.includes('pinterest_ivory_botanical_arch') ||
+      bgImageUrl!.includes('pinterest_emerald_velvet_arch') ||
+      bgImageUrl!.includes('pinterest_maroon_foil_crest') ||
+      bgImageUrl!.includes('pinterest_blush_watercolor_gold'));
+
+  const scrimCenter = bgHex
+    ? hexToRgba(bgHex, effectiveDark ? 0.62 : 0.72)
+    : effectiveDark
+    ? 'rgba(22,4,9,0.62)'
+    : 'rgba(255,253,249,0.74)';
+  const scrimEdge = bgHex
+    ? hexToRgba(bgHex, effectiveDark ? 0.84 : 0.88)
+    : effectiveDark
+    ? 'rgba(22,4,9,0.82)'
+    : 'rgba(250,243,237,0.90)';
 
   return (
     <div
@@ -73,27 +93,35 @@ export function CoutureCardBackdrop({
             src={bgImageUrl}
             alt=""
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover opacity-55 scale-[1.03]"
+            className={`absolute inset-0 w-full h-full object-cover ${
+              isTextFreePinterestCanvas ? 'opacity-95 scale-[1.01]' : 'opacity-65 scale-[1.03]'
+            }`}
           />
           <div
             className="absolute inset-0"
             style={{
-              background: isDark
-                ? 'radial-gradient(circle at 50% 48%, rgba(26,4,9,0.68) 0%, rgba(26,4,9,0.84) 100%)'
-                : 'radial-gradient(circle at 50% 48%, rgba(255,253,249,0.78) 0%, rgba(250,243,237,0.92) 100%)',
+              background: isTextFreePinterestCanvas
+                ? bgHex
+                  ? `radial-gradient(circle at 50% 48%, ${hexToRgba(bgHex, effectiveDark ? 0.52 : 0.58)} 0%, ${hexToRgba(bgHex, 0.16)} 68%, transparent 100%)`
+                  : effectiveDark
+                  ? 'radial-gradient(circle at 50% 50%, rgba(12,4,8,0.34) 0%, transparent 72%)'
+                  : 'radial-gradient(circle at 50% 50%, rgba(255,253,249,0.46) 0%, transparent 72%)'
+                : `radial-gradient(circle at 50% 48%, ${scrimCenter} 0%, ${scrimEdge} 100%)`,
             }}
           />
         </>
       )}
 
-      {/* Subtle stationery diagonal satin weave sheen */}
-      <div
-        className="absolute inset-0 opacity-[0.06]"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(135deg, currentColor 0px, currentColor 1px, transparent 1px, transparent 10px)',
-        }}
-      />
+      {/* Subtle stationery diagonal satin weave sheen (skipped over crisp paper art) */}
+      {!isTextFreePinterestCanvas && (
+        <div
+          className="absolute inset-0 opacity-[0.05]"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(135deg, currentColor 0px, currentColor 1px, transparent 1px, transparent 10px)',
+          }}
+        />
+      )}
 
       {/* Architectural double inner border conditioned on designStyle */}
       {designStyle === 'arch-foil' && (

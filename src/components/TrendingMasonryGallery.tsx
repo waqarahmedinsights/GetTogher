@@ -101,10 +101,11 @@ export function TrendingMasonryGallery({
         {/* 2-col Mobile / 3-col Tablet / 4-col Desktop Pinterest Columns */}
         <div className="columns-2 sm:columns-3 lg:columns-4 gap-3.5 sm:gap-4 space-y-3.5 sm:space-y-4">
           {masonryCards.map((card, idx) => {
-            const accentInk = card.isDarkCanvas ? '#dcba6d' : card.accentColor || '#6d1220';
-            const textInk = card.isDarkCanvas ? '#fdf8f5' : card.textColor || '#211a1c';
+            const accentInk = card.isDarkCanvas ? '#e5c67b' : card.accentColor || '#6d1220';
+            const textInk = card.isDarkCanvas ? '#fdf8f5' : card.textColor || '#231a1c';
             const monogram = getCoupleMonogram(card.defaultCouple);
             const aspectCls = ASPECT_CLASSES[idx % ASPECT_CLASSES.length];
+            const isArch = (card.designStyle || 'arch-foil') === 'arch-foil';
 
             return (
               <div
@@ -112,7 +113,20 @@ export function TrendingMasonryGallery({
                 className="break-inside-avoid rounded-2xl overflow-hidden bg-white border border-[#e8dfe0] gt-shadow-card gt-card-lift gt-foil-sweep flex flex-col"
               >
                 <div
-                  className={`relative ${aspectCls} p-4 flex flex-col justify-between text-center`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    triggerHaptic('medium');
+                    onSelectCardForStudio(card);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      triggerHaptic('medium');
+                      onSelectCardForStudio(card);
+                    }
+                  }}
+                  className={`relative ${aspectCls} p-4 sm:p-5 flex flex-col justify-between text-center cursor-pointer`}
                   style={{ color: textInk }}
                 >
                   <CoutureCardBackdrop
@@ -124,34 +138,55 @@ export function TrendingMasonryGallery({
                     compact
                   />
 
-                  <div className="relative z-10 pt-1">
+                  <div className="relative z-10 pt-2">
                     <span
-                      className="text-[9px] font-bold uppercase tracking-[0.2em]"
+                      className="gt-font-heritage text-[9px] font-bold tracking-[0.22em]"
                       style={{ color: accentInk }}
                     >
-                      {card.tradition} &middot; {card.eventTitle}
+                      {card.tradition}
                     </span>
                   </div>
 
-                  <div className="relative z-10 my-auto space-y-1.5 px-1">
+                  <div className="relative z-10 my-auto space-y-2 px-1">
+                    {/* Tactile Wax-Seal Crest Monogram */}
                     <div
-                      className="mx-auto w-9 h-9 rounded-full border flex items-center justify-center font-serif text-xs font-bold"
+                      className={`mx-auto w-10 h-10 ${
+                        isArch ? 'rounded-t-full rounded-b-lg' : 'rounded-full'
+                      } border flex items-center justify-center gt-font-cormorant text-xs font-bold shadow-xs`}
                       style={{
-                        borderColor: accentInk,
+                        borderColor: `${accentInk}cc`,
                         color: accentInk,
-                        backgroundColor: card.isDarkCanvas ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.85)',
+                        backgroundColor: card.isDarkCanvas
+                          ? 'rgba(18, 4, 8, 0.55)'
+                          : 'rgba(255, 252, 247, 0.88)',
                       }}
                     >
                       {monogram}
                     </div>
-                    <div className="font-serif italic text-lg sm:text-xl font-bold leading-snug line-clamp-2">
+
+                    <div className="text-[10px] uppercase tracking-[0.14em] opacity-80 line-clamp-1">
+                      {card.eventTitle}
+                    </div>
+
+                    <div className="gt-font-calligraphic text-2xl sm:text-[26px] leading-tight line-clamp-2 px-1">
                       {card.defaultCouple}
                     </div>
-                    <div className="w-8 h-px mx-auto" style={{ backgroundColor: accentInk }} />
-                    <div className="text-[10px] opacity-85 line-clamp-1">{card.defaultDate}</div>
+
+                    <div className="flex items-center justify-center gap-1.5">
+                      <span className="w-5 h-px opacity-75" style={{ backgroundColor: accentInk }} />
+                      <span
+                        className="w-1.5 h-1.5 rotate-45 inline-block"
+                        style={{ backgroundColor: accentInk }}
+                      />
+                      <span className="w-5 h-px opacity-75" style={{ backgroundColor: accentInk }} />
+                    </div>
+
+                    <div className="text-[10px] font-medium opacity-85 line-clamp-1">
+                      {card.defaultDate.split('·').slice(0, 2).join(' · ')}
+                    </div>
                   </div>
 
-                  <div className="relative z-10 pb-0.5 text-[10px] font-semibold truncate">
+                  <div className="relative z-10 pb-1 text-[10px] font-semibold tracking-wide truncate opacity-85">
                     {card.themeName}
                   </div>
                 </div>
@@ -163,10 +198,10 @@ export function TrendingMasonryGallery({
                       triggerHaptic('light');
                       onOpenEnvelopePreview(card);
                     }}
-                    className="min-h-[38px] px-2 py-1.5 rounded-xl bg-[#faf6f4] border border-[#e8dfe0] hover:border-[#6d1220] text-[11px] font-bold text-[#6d1220] inline-flex items-center justify-center gap-1 cursor-pointer"
+                    className="min-h-[40px] px-2 py-1.5 rounded-xl bg-[#faf6f4] border border-[#e8dfe0] hover:border-[#6d1220] text-[11px] font-bold text-[#6d1220] inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <Mail className="w-3 h-3" aria-hidden="true" />
-                    <span>Story</span>
+                    <span>Reveal</span>
                   </button>
                   <button
                     type="button"
@@ -174,7 +209,7 @@ export function TrendingMasonryGallery({
                       triggerHaptic('medium');
                       onSelectCardForStudio(card);
                     }}
-                    className="min-h-[38px] px-2 py-1.5 rounded-xl bg-maroon-gradient text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer hover:brightness-110"
+                    className="min-h-[40px] px-2 py-1.5 rounded-xl bg-maroon-gradient text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer hover:brightness-110 whitespace-nowrap"
                   >
                     <span>Customize</span>
                     <ArrowRight className="w-3 h-3 text-[#dcba6d]" aria-hidden="true" />

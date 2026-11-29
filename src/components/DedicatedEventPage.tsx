@@ -4,6 +4,7 @@ import {
   Calendar,
   Check,
   Clock,
+  Edit3,
   ExternalLink,
   Gift,
   MapPin,
@@ -29,6 +30,8 @@ import { queryCardDatabase } from '../data/largeCatalogDb';
 import { AppEventRecord } from '../types/appWorkspace';
 import { buildDirectionsUrl, buildOsmEmbedUrl } from '../types/cardStudio';
 import { celebrationAudio } from '../utils/celebrationAudio';
+import { computeAdaptiveCardTheme } from '../utils/contrastTheme';
+import { useGoogleFont } from '../utils/webDesignLibrary';
 import { BannerImage } from './BannerImage';
 import { CoutureCardBackdrop } from './CoutureCardBackdrop';
 import { EnvelopeVideoModal } from './EnvelopeVideoModal';
@@ -40,6 +43,7 @@ interface DedicatedEventPageProps {
   onQuickRsvp?: () => void;
   onClaimGift?: (itemId: string) => void;
   onOpenPrintKeepsake?: () => void;
+  onEditEvent?: () => void;
   embedded?: boolean;
 }
 
@@ -49,15 +53,39 @@ export function DedicatedEventPage({
   onQuickRsvp,
   onClaimGift,
   onOpenPrintKeepsake,
+  onEditEvent,
   embedded = false,
 }: DedicatedEventPageProps) {
   const [activeWinIdx, setActiveWinIdx] = useState(0);
   const [songPlaying, setSongPlaying] = useState(false);
   const [storyModalOpen, setStoryModalOpen] = useState(false);
 
+  useGoogleFont(event.customFontName);
+
   const lang = getLanguageMeta(event.language);
-  const theme = getColorTheme(event.colorTheme);
+  const baseTheme = getColorTheme(event.colorTheme);
+  const adaptive = computeAdaptiveCardTheme({
+    bgHex: event.customBgHex || baseTheme.bgHex,
+    accentHex: event.customAccentHex || baseTheme.accentHex,
+    preferredIsDark: baseTheme.isDark,
+    hasPhotoBg: Boolean(event.bgImageUrl),
+  });
+  const theme = {
+    ...baseTheme,
+    bgHex: adaptive.bgHex,
+    accentHex: adaptive.readableAccentHex,
+    isDark: adaptive.isDark,
+    textHex: !event.customBgHex ? baseTheme.textHex : adaptive.textHex,
+    mutedTextHex: adaptive.mutedTextHex,
+    panelBg: adaptive.panelBg,
+    panelBorder: adaptive.panelBorder,
+    pillBg: adaptive.pillBg,
+    textShadow: adaptive.textShadow,
+  };
   const fontCls = getFontClass(event.fontFamily);
+  const customFontStyle = event.customFontName
+    ? { fontFamily: `"${event.customFontName}", serif` }
+    : undefined;
   const songMeta = TRENDING_SONGS.find((s) => s.id === event.songId) ?? TRENDING_SONGS[0];
 
   const opts = event.enabledOptions ?? {
@@ -165,14 +193,20 @@ export function DedicatedEventPage({
       />
 
       {/* Top Dedicated Event Page Bar */}
-      <div className="relative z-10 px-4 sm:px-7 py-3.5 border-b border-white/15 flex flex-wrap items-center justify-between gap-2.5 bg-black/25 backdrop-blur-sm">
+      <div
+        className="relative z-10 px-4 sm:px-7 py-3.5 border-b flex flex-wrap items-center justify-between gap-2.5 backdrop-blur-sm"
+        style={{
+          backgroundColor: theme.isDark ? 'rgba(0,0,0,0.32)' : 'rgba(255,255,255,0.72)',
+          borderColor: theme.panelBorder,
+        }}
+      >
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span
             className="font-mono font-bold px-2.5 py-1 rounded-md border"
             style={{
               borderColor: theme.accentHex,
               color: theme.accentHex,
-              backgroundColor: 'rgba(0,0,0,0.25)',
+              backgroundColor: theme.pillBg,
             }}
           >
             {event.eventCode}
@@ -181,12 +215,18 @@ export function DedicatedEventPage({
             {event.tradition} &middot; {event.eventTypeLabel}
           </span>
           <span
-            className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+            className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
               event.status === 'draft'
-                ? 'bg-amber-400/20 text-amber-200 border border-amber-300/40'
+                ? theme.isDark
+                  ? 'bg-amber-400/20 text-amber-200 border-amber-300/40'
+                  : 'bg-amber-100 text-amber-900 border-amber-300'
                 : event.isActive
-                ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/40'
-                : 'bg-rose-400/20 text-rose-200 border border-rose-300/40'
+                ? theme.isDark
+                  ? 'bg-emerald-400/20 text-emerald-200 border-emerald-300/40'
+                  : 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                : theme.isDark
+                ? 'bg-rose-400/20 text-rose-200 border-rose-300/40'
+                : 'bg-rose-100 text-rose-900 border-rose-300'
             }`}
           >
             {event.status === 'draft' ? 'DRAFT' : event.isActive ? 'LIVE · ON' : 'PAUSED · OFF'}
@@ -204,7 +244,10 @@ export function DedicatedEventPage({
               setStoryModalOpen(true);
             }}
             className="min-h-[38px] px-3 py-1.5 rounded-xl font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer hover:brightness-105"
-            style={{ backgroundColor: theme.accentHex, color: '#24060c' }}
+            style={{
+              backgroundColor: theme.accentHex,
+              color: theme.isDark ? '#24060c' : '#ffffff',
+            }}
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Play Story</span>
@@ -213,20 +256,44 @@ export function DedicatedEventPage({
           <button
             type="button"
             onClick={toggleSoundtrack}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-black/35 border border-white/20 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/50"
-            style={{ color: theme.accentHex }}
+            className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            style={{
+              backgroundColor: theme.pillBg,
+              borderColor: theme.panelBorder,
+              color: theme.accentHex,
+            }}
           >
             {songPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             <Music className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="max-w-[110px] truncate hidden sm:inline">{event.songTitle || songMeta.title}</span>
           </button>
 
+          {onEditEvent && (
+            <button
+              type="button"
+              onClick={onEditEvent}
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              style={{
+                backgroundColor: theme.pillBg,
+                borderColor: theme.panelBorder,
+                color: theme.accentHex,
+              }}
+            >
+              <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Edit Event</span>
+            </button>
+          )}
+
           {onOpenPrintKeepsake && (
             <button
               type="button"
               onClick={onOpenPrintKeepsake}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-black/35 border border-white/20 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/50"
-              style={{ color: theme.accentHex }}
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              style={{
+                backgroundColor: theme.pillBg,
+                borderColor: theme.panelBorder,
+                color: theme.accentHex,
+              }}
               title="Print Keepsake PDF or PNG"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
@@ -242,7 +309,12 @@ export function DedicatedEventPage({
                 setSongPlaying(false);
                 onClose();
               }}
-              className="min-h-[38px] min-w-[38px] rounded-xl bg-black/40 border border-white/20 flex items-center justify-center cursor-pointer hover:bg-black/60"
+              className="min-h-[38px] min-w-[38px] rounded-xl border flex items-center justify-center cursor-pointer"
+              style={{
+                backgroundColor: theme.pillBg,
+                borderColor: theme.panelBorder,
+                color: theme.textHex,
+              }}
               aria-label="Close dedicated event page"
             >
               <X className="w-4 h-4" />
@@ -251,9 +323,15 @@ export function DedicatedEventPage({
         </div>
       </div>
 
-      {/* Multi-Window Navigation Pills (Every Ceremony Opens in Its Own Window — Zero Inner Scroll) */}
+      {/* Multi-Window Navigation Pills */}
       <div className="relative z-10 px-4 sm:px-7 pt-4">
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar p-1 bg-black/30 border border-white/15 rounded-xl">
+        <div
+          className="flex gap-1.5 overflow-x-auto no-scrollbar p-1 border rounded-xl"
+          style={{
+            backgroundColor: theme.pillBg,
+            borderColor: theme.panelBorder,
+          }}
+        >
           {windows.map((w, idx) => (
             <button
               key={w.key}
@@ -264,7 +342,10 @@ export function DedicatedEventPage({
               }`}
               style={
                 safeIdx === idx
-                  ? { backgroundColor: theme.accentHex, color: '#24060c' }
+                  ? {
+                      backgroundColor: theme.accentHex,
+                      color: theme.isDark ? '#24060c' : '#ffffff',
+                    }
                   : { color: theme.textHex }
               }
             >
@@ -286,7 +367,12 @@ export function DedicatedEventPage({
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center"
             >
-              <div className="md:col-span-8 space-y-4">
+              <div
+                onClick={() => onEditEvent?.()}
+                title={onEditEvent ? 'Click to edit event details' : undefined}
+                style={{ textShadow: theme.textShadow }}
+                className={`md:col-span-8 space-y-4 ${onEditEvent ? 'cursor-pointer' : ''}`}
+              >
                 <div
                   className="text-xs font-bold uppercase tracking-[0.18em]"
                   style={{ color: theme.accentHex }}
@@ -294,13 +380,21 @@ export function DedicatedEventPage({
                   {lang.copy.invitedEyebrow} &middot; {lang.nativeLabel}
                 </div>
 
-                <h2 className={`${fontCls} text-3xl sm:text-5xl font-bold leading-tight`}>
+                <h2
+                  className={`${fontCls} text-3xl sm:text-5xl font-bold leading-tight`}
+                  style={customFontStyle}
+                >
                   {event.couple}
                 </h2>
 
-                <div className="text-sm sm:text-base font-medium opacity-90">{event.title}</div>
+                <div className="text-sm sm:text-base font-medium" style={{ color: theme.mutedTextHex }}>
+                  {event.title}
+                </div>
 
-                <p className="text-sm sm:text-base italic opacity-90 leading-relaxed max-w-xl">
+                <p
+                  className="text-sm sm:text-base italic leading-relaxed max-w-xl"
+                  style={{ color: theme.mutedTextHex }}
+                >
                   &ldquo;{event.wording}&rdquo;
                 </p>
 
@@ -318,7 +412,10 @@ export function DedicatedEventPage({
                 </div>
 
                 {(opts.dressCode || event.songTitle) && (
-                  <div className="text-xs opacity-85 flex flex-wrap gap-x-3 gap-y-1">
+                  <div
+                    className="text-xs flex flex-wrap gap-x-3 gap-y-1"
+                    style={{ color: theme.mutedTextHex }}
+                  >
                     {opts.dressCode && (
                       <span>
                         <strong>{lang.copy.attireLabel}:</strong> {event.dressCode}
@@ -336,7 +433,10 @@ export function DedicatedEventPage({
                       type="button"
                       onClick={onQuickRsvp}
                       className="min-h-[44px] px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-md cursor-pointer hover:brightness-105 inline-flex items-center gap-2"
-                      style={{ backgroundColor: theme.accentHex, color: '#24060c' }}
+                      style={{
+                        backgroundColor: theme.accentHex,
+                        color: theme.isDark ? '#24060c' : '#ffffff',
+                      }}
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>{lang.copy.rsvpAction}</span>
@@ -345,7 +445,13 @@ export function DedicatedEventPage({
                 )}
               </div>
 
-              <div className="md:col-span-4 flex flex-col items-center justify-center gap-2 p-5 rounded-2xl bg-black/30 border border-white/15 text-center">
+              <div
+                className="md:col-span-4 flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border text-center"
+                style={{
+                  backgroundColor: theme.panelBg,
+                  borderColor: theme.panelBorder,
+                }}
+              >
                 <EventQrMatrix
                   value={`https://gettogether.appsnation.net/e/${event.eventCode}`}
                   size={132}
@@ -378,7 +484,7 @@ export function DedicatedEventPage({
                   {lang.copy.ceremoniesTitle} &middot; Function{' '}
                   {(currentWin as { order: number }).order}
                 </div>
-                <h3 className={`${fontCls} text-3xl sm:text-4xl font-bold`}>
+                <h3 className={`${fontCls} text-3xl sm:text-4xl font-bold`} style={customFontStyle}>
                   {(currentWin as { fn: { title: string } }).fn.title}
                 </h3>
                 <div

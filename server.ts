@@ -100,8 +100,9 @@ function createInitialState(): {
         tradition: 'Muslim',
         eventTypeLabel: 'Full Combined Shaadi (Mehndi · Nikah · Walima)',
         eventMode: 'combine',
-        status: 'published',
-        isActive: true,
+        status: 'draft',
+        isActive: false,
+        isSample: true,
         language: 'en',
         couple: 'Saira & Zain',
         date: 'Saturday · 20 December · 7:30 PM',
@@ -115,7 +116,7 @@ function createInitialState(): {
         fontFamily: 'calligraphic',
         colorTheme: 'maroon-gold',
         animationStyle: 'wax-flip',
-        bgImageUrl: '/src/assets/images/einvite_maroon_nikah_1795762527867.jpg',
+        bgImageUrl: '/src/assets/images/pinterest_maroon_foil_crest_1795962956020.jpg',
         songId: 'song-qawwali-1',
         songTitle: 'Tajdar-e-Haram · Sufi Strings',
         welcomeMembers: [
@@ -124,19 +125,19 @@ function createInitialState(): {
           { id: 'wm-3', name: 'Hamza Siddiqui', phone: '+92 333 7712490', role: 'Groom Brother · Logistics' },
         ],
         functions: [
-          { id: 'fn-1', title: 'Mehndi & Dholki Night', time: '6:30 PM · 18 Dec', gate: 'Courtyard Gate A', enabled: true },
-          { id: 'fn-2', title: 'Sacred Nikah Signing', time: '4:30 PM · 19 Dec', gate: 'Crystal Arch Pavilion', enabled: true },
-          { id: 'fn-3', title: 'Grand Walima Reception', time: '8:00 PM · 20 Dec', gate: 'Marigold Terrace', enabled: true },
+          { id: 'fn-1', title: 'Mehndi & Dholki Night', time: '6:30 PM · 18 Dec', gate: 'Courtyard Gate A', enabled: false },
+          { id: 'fn-2', title: 'Sacred Nikah Signing', time: '4:30 PM · 19 Dec', gate: 'Crystal Arch Pavilion', enabled: false },
+          { id: 'fn-3', title: 'Grand Walima Reception', time: '8:00 PM · 20 Dec', gate: 'Marigold Terrace', enabled: false },
         ],
         mapLat: 31.5197,
         mapLng: 74.3461,
-        confirmedGuests: 248,
-        pendingGuests: 34,
+        confirmedGuests: 0,
+        pendingGuests: 0,
         enabledOptions: {
-          dressCode: true,
+          dressCode: false,
           mealPreference: false,
-          salami: true,
-          giftRegistry: true,
+          salami: false,
+          giftRegistry: false,
         },
         salamiAccount: 'JazzCash / SadaPay · 0300-4128901 (Tariq Mahmood)',
         giftRegistryItems: [
@@ -187,8 +188,9 @@ function createInitialState(): {
         tradition: 'Corporate',
         eventTypeLabel: 'Annual Leadership & Awards Gala',
         eventMode: 'combine',
-        status: 'published',
-        isActive: true,
+        status: 'draft',
+        isActive: false,
+        isSample: true,
         language: 'en',
         couple: 'AppsNation Summit 2026',
         date: 'Friday · 18 December · 6:00 PM',
@@ -210,17 +212,17 @@ function createInitialState(): {
           { id: 'wm-c2', name: 'Ayesha Kamran', phone: '+92 321 8841209', role: 'PR & Delegate Desk' },
         ],
         functions: [
-          { id: 'fn-c1', title: 'Executive Registration & Tea', time: '5:30 PM', gate: 'Atrium Lobby', enabled: true },
-          { id: 'fn-c2', title: '2026 Product Vision Keynote', time: '6:30 PM', gate: 'Main Auditorium', enabled: true },
-          { id: 'fn-c3', title: 'Leadership Awards & Gala Dinner', time: '8:15 PM', gate: 'Crystal Ballroom', enabled: true },
+          { id: 'fn-c1', title: 'Executive Registration & Tea', time: '5:30 PM', gate: 'Atrium Lobby', enabled: false },
+          { id: 'fn-c2', title: '2026 Product Vision Keynote', time: '6:30 PM', gate: 'Main Auditorium', enabled: false },
+          { id: 'fn-c3', title: 'Leadership Awards & Gala Dinner', time: '8:15 PM', gate: 'Crystal Ballroom', enabled: false },
         ],
         mapLat: 33.7138,
         mapLng: 73.1032,
-        confirmedGuests: 185,
-        pendingGuests: 22,
+        confirmedGuests: 0,
+        pendingGuests: 0,
         enabledOptions: {
           dressCode: false,
-          mealPreference: true,
+          mealPreference: false,
           salami: false,
           giftRegistry: false,
         },
@@ -236,6 +238,7 @@ function createInitialState(): {
         eventMode: 'single',
         status: 'draft',
         isActive: false,
+        isSample: true,
         language: 'ur',
         couple: 'The Qureshi Family',
         date: 'Eid Day 1 · 7:00 PM',
@@ -249,27 +252,27 @@ function createInitialState(): {
         fontFamily: 'calligraphic',
         colorTheme: 'emerald-gold',
         animationStyle: 'gold-bloom',
-        bgImageUrl: '/src/assets/images/einvite_emerald_mehndi_1795762529749.jpg',
+        bgImageUrl: '/src/assets/images/pinterest_emerald_velvet_arch_1795962955712.jpg',
         songId: 'song-eid-2',
         songTitle: 'Chand Raat Crescent Oud',
         welcomeMembers: [
           { id: 'wm-e1', name: 'Salman Qureshi', phone: '+92 300 7781234', role: 'Lead Host' },
         ],
         functions: [
-          { id: 'fn-e1', title: 'Maghrib & Sheer Khurma Welcome', time: '6:45 PM', gate: 'West Lawn', enabled: true },
-          { id: 'fn-e2', title: 'Eid Family Dinner & Eidi', time: '8:15 PM', gate: 'Main Veranda', enabled: true },
+          { id: 'fn-e1', title: 'Maghrib & Sheer Khurma Welcome', time: '6:45 PM', gate: 'West Lawn', enabled: false },
+          { id: 'fn-e2', title: 'Eid Family Dinner & Eidi', time: '8:15 PM', gate: 'Main Veranda', enabled: false },
         ],
         mapLat: 24.8138,
         mapLng: 67.0299,
-        confirmedGuests: 64,
-        pendingGuests: 12,
+        confirmedGuests: 0,
+        pendingGuests: 0,
         enabledOptions: {
           dressCode: false,
           mealPreference: false,
-          salami: true,
+          salami: false,
           giftRegistry: false,
         },
-        salamiAccount: 'EasyPaisa · 0300-7781234',
+        salamiAccount: '',
         giftRegistryItems: [],
       },
     ],
@@ -1023,6 +1026,7 @@ async function startServer() {
       eventMode: b.eventMode === 'combine' ? 'combine' : 'single',
       status: b.status === 'draft' ? 'draft' : 'published',
       isActive: typeof b.isActive === 'boolean' ? b.isActive : b.status !== 'draft',
+      isSample: false,
       language: b.language || 'en',
       couple: b.couple.trim(),
       date: b.date?.trim() || 'Saturday · 26 December · 7:30 PM',
@@ -1101,11 +1105,19 @@ async function startServer() {
       res.status(404).json({ error: 'Event not found' });
       return;
     }
+    const current = store.events[idx];
+    const stillSample = current.isSample && patch.isSample !== false;
+    if (stillSample && (patch.isActive === true || patch.status === 'published')) {
+      res.status(400).json({
+        error: 'Add and save your own event information before enabling a sample event.',
+      });
+      return;
+    }
     store.events[idx] = {
-      ...store.events[idx],
+      ...current,
       ...patch,
-      id: store.events[idx].id,
-      eventCode: store.events[idx].eventCode,
+      id: current.id,
+      eventCode: current.eventCode,
     };
     res.json({ event: store.events[idx] });
   });
@@ -1971,6 +1983,206 @@ async function startServer() {
   app.post('/api/admin/reset-demo', (_req: Request, res: Response) => {
     store = createInitialState();
     res.json({ ok: true, buildVersion: 18, pinnedIds: store.pinnedIds });
+  });
+
+  // Online Font Search Proxy (Google Fonts live metadata + curated calligraphy fallback)
+  let cachedGoogleFonts: { family: string; category: string; popularity: number }[] | null = null;
+  let cachedGoogleFontsAt = 0;
+
+  const CURATED_WEB_FONTS: { family: string; category: string; popularity: number }[] = [
+    { family: 'Great Vibes', category: 'Handwriting', popularity: 1 },
+    { family: 'Pinyon Script', category: 'Handwriting', popularity: 2 },
+    { family: 'Alex Brush', category: 'Handwriting', popularity: 3 },
+    { family: 'Dancing Script', category: 'Handwriting', popularity: 4 },
+    { family: 'Sacramento', category: 'Handwriting', popularity: 5 },
+    { family: 'Parisienne', category: 'Handwriting', popularity: 6 },
+    { family: 'Tangerine', category: 'Handwriting', popularity: 7 },
+    { family: 'Allura', category: 'Handwriting', popularity: 8 },
+    { family: 'Satisfy', category: 'Handwriting', popularity: 9 },
+    { family: 'Marck Script', category: 'Handwriting', popularity: 10 },
+    { family: 'Italianno', category: 'Handwriting', popularity: 11 },
+    { family: 'Mr De Haviland', category: 'Handwriting', popularity: 12 },
+    { family: 'Monsieur La Doulaise', category: 'Handwriting', popularity: 13 },
+    { family: 'Herr Von Muellerhoff', category: 'Handwriting', popularity: 14 },
+    { family: 'Petit Formal Script', category: 'Handwriting', popularity: 15 },
+    { family: 'Rouge Script', category: 'Handwriting', popularity: 16 },
+    { family: 'Kaushan Script', category: 'Handwriting', popularity: 17 },
+    { family: 'Courgette', category: 'Handwriting', popularity: 18 },
+    { family: 'Bad Script', category: 'Handwriting', popularity: 19 },
+    { family: 'Yellowtail', category: 'Handwriting', popularity: 20 },
+    { family: 'Playfair Display', category: 'Serif', popularity: 21 },
+    { family: 'Cormorant Garamond', category: 'Serif', popularity: 22 },
+    { family: 'Bodoni Moda', category: 'Serif', popularity: 23 },
+    { family: 'Libre Baskerville', category: 'Serif', popularity: 24 },
+    { family: 'EB Garamond', category: 'Serif', popularity: 25 },
+    { family: 'Lora', category: 'Serif', popularity: 26 },
+    { family: 'Merriweather', category: 'Serif', popularity: 27 },
+    { family: 'Crimson Pro', category: 'Serif', popularity: 28 },
+    { family: 'Prata', category: 'Serif', popularity: 29 },
+    { family: 'Cardo', category: 'Serif', popularity: 30 },
+    { family: 'Fraunces', category: 'Serif', popularity: 31 },
+    { family: 'Gilda Display', category: 'Serif', popularity: 32 },
+    { family: 'Italiana', category: 'Serif', popularity: 33 },
+    { family: 'Cinzel', category: 'Display', popularity: 34 },
+    { family: 'Cinzel Decorative', category: 'Display', popularity: 35 },
+    { family: 'Yeseva One', category: 'Display', popularity: 36 },
+    { family: 'Abril Fatface', category: 'Display', popularity: 37 },
+    { family: 'Marcellus', category: 'Serif', popularity: 38 },
+    { family: 'Forum', category: 'Display', popularity: 39 },
+    { family: 'Poiret One', category: 'Display', popularity: 40 },
+    { family: 'Amiri', category: 'Arabic / Urdu', popularity: 41 },
+    { family: 'Aref Ruqaa', category: 'Arabic / Urdu', popularity: 42 },
+    { family: 'Noto Nastaliq Urdu', category: 'Arabic / Urdu', popularity: 43 },
+    { family: 'Scheherazade New', category: 'Arabic / Urdu', popularity: 44 },
+    { family: 'Reem Kufi', category: 'Arabic / Urdu', popularity: 45 },
+    { family: 'Gulzar', category: 'Arabic / Urdu', popularity: 46 },
+    { family: 'Cairo', category: 'Arabic / Urdu', popularity: 47 },
+    { family: 'Manrope', category: 'Sans Serif', popularity: 48 },
+    { family: 'Montserrat', category: 'Sans Serif', popularity: 49 },
+    { family: 'Plus Jakarta Sans', category: 'Sans Serif', popularity: 50 },
+    { family: 'Poppins', category: 'Sans Serif', popularity: 51 },
+    { family: 'Outfit', category: 'Sans Serif', popularity: 52 },
+    { family: 'Raleway', category: 'Sans Serif', popularity: 53 },
+    { family: 'DM Sans', category: 'Sans Serif', popularity: 54 },
+    { family: 'Josefin Sans', category: 'Sans Serif', popularity: 55 },
+  ];
+
+  app.get('/api/web-search/fonts', async (req: Request, res: Response) => {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const category = String(req.query.category || 'All').trim();
+    let source: 'google-fonts-live' | 'catalog' = 'catalog';
+
+    const now = Date.now();
+    if (!cachedGoogleFonts || now - cachedGoogleFontsAt > 6 * 60 * 60 * 1000) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const r = await fetch('https://fonts.google.com/metadata/fonts', {
+          signal: controller.signal,
+          headers: { 'User-Agent': 'GetTogetherStudio/1.0' },
+        });
+        clearTimeout(timer);
+        if (r.ok) {
+          const raw = await r.text();
+          const cleaned = raw.replace(/^\)\]\}'\s*/, '');
+          const parsed = JSON.parse(cleaned) as {
+            familyMetadataList?: { family: string; category: string; popularity?: number; subsets?: string[] }[];
+          };
+          if (Array.isArray(parsed.familyMetadataList) && parsed.familyMetadataList.length > 0) {
+            cachedGoogleFonts = parsed.familyMetadataList.map((f, idx) => ({
+              family: f.family,
+              category:
+                f.subsets?.includes('arabic') && (f.category === 'Serif' || f.category === 'Display')
+                  ? 'Arabic / Urdu'
+                  : f.category || 'Sans Serif',
+              popularity: f.popularity ?? idx + 1,
+            }));
+            cachedGoogleFontsAt = now;
+          }
+        }
+      } catch {
+        // Use curated catalog seamlessly if remote directory is unreachable
+      }
+    }
+
+    const list = cachedGoogleFonts && cachedGoogleFonts.length > 0 ? cachedGoogleFonts : CURATED_WEB_FONTS;
+    if (cachedGoogleFonts && cachedGoogleFonts.length > 0) source = 'google-fonts-live';
+
+    let matches = list.filter((f) => {
+      if (category !== 'All') {
+        const catLower = category.toLowerCase();
+        if (!f.category.toLowerCase().includes(catLower)) return false;
+      }
+      if (q) {
+        return f.family.toLowerCase().includes(q) || f.category.toLowerCase().includes(q);
+      }
+      return true;
+    });
+
+    // Prioritize popular wedding/invitation faces when no query is given
+    if (!q && category === 'All') {
+      const curatedNames = new Set(CURATED_WEB_FONTS.map((c) => c.family.toLowerCase()));
+      const featured = list.filter((f) => curatedNames.has(f.family.toLowerCase()));
+      const rest = list.filter((f) => !curatedNames.has(f.family.toLowerCase())).slice(0, 24);
+      matches = [...featured, ...rest];
+    }
+
+    res.json({
+      source,
+      totalAvailable: list.length,
+      fonts: matches.slice(0, 48),
+    });
+  });
+
+  // Online Theme & Background Search Proxy (Wikimedia Commons live image search + local fallback)
+  app.get('/api/web-search/themes', async (req: Request, res: Response) => {
+    const rawQuery = String(req.query.q || 'floral watercolor wedding invitation background').trim();
+    const searchQuery = rawQuery || 'floral watercolor invitation background';
+
+    const results: {
+      id: string;
+      title: string;
+      imageUrl: string;
+      sourceLabel: string;
+      isDark: boolean;
+    }[] = [];
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5500);
+      const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|mime&iiurlwidth=800&format=json&origin=*&gsrsearch=${encodeURIComponent(
+        searchQuery
+      )}`;
+      const r = await fetch(apiUrl, {
+        signal: controller.signal,
+        headers: { 'User-Agent': 'GetTogetherStudio/1.0 (https://gettogether.appsnation.net)' },
+      });
+      clearTimeout(timer);
+
+      if (r.ok) {
+        const json = (await r.json()) as {
+          query?: {
+            pages?: Record<
+              string,
+              {
+                pageid: number;
+                title: string;
+                imageinfo?: { thumburl?: string; url?: string; mime?: string }[];
+              }
+            >;
+          };
+        };
+        const pages = Object.values(json.query?.pages || {});
+        for (const p of pages) {
+          const info = p.imageinfo?.[0];
+          const mime = info?.mime || '';
+          const url = info?.thumburl || info?.url;
+          if (!url || !/^https:\/\//i.test(url)) continue;
+          if (!/^image\/(jpeg|png|webp)$/i.test(mime)) continue;
+          const cleanTitle = p.title
+            .replace(/^File:/i, '')
+            .replace(/\.[a-z0-9]+$/i, '')
+            .replace(/[_-]+/g, ' ')
+            .slice(0, 48);
+          results.push({
+            id: `wiki-${p.pageid}`,
+            title: cleanTitle || searchQuery,
+            imageUrl: url,
+            sourceLabel: 'Wikimedia Commons',
+            isDark: /dark|night|navy|emerald|black|velvet|maroon/i.test(cleanTitle),
+          });
+          if (results.length >= 12) break;
+        }
+      }
+    } catch {
+      // Fall back cleanly to studio presets if offline
+    }
+
+    res.json({
+      query: searchQuery,
+      source: results.length > 0 ? 'web-live' : 'studio-catalog',
+      results,
+    });
   });
 
   const isProd = process.env.NODE_ENV === 'production';

@@ -53,7 +53,7 @@ const ONBOARDING_SLIDES: OnboardingSlide[] = [
   },
   {
     id: 'guests',
-    badge: 'Smart Guest List & Check-In QR',
+    badge: 'Guest List & Check-In QR',
     title: 'Track RSVPs, Meals & Gate Passes',
     description:
       'Invite families by WhatsApp or QR pass, manage side-by-side seating, banquet menus, budgets and gate check-in.',

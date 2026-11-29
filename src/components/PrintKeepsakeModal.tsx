@@ -3,6 +3,8 @@ import { Download, Printer, Sparkles, X } from 'lucide-react';
 import { getColorTheme, getFontClass, getLanguageMeta } from '../data/languagesAndMedia';
 import { AppEventRecord } from '../types/appWorkspace';
 import { triggerHaptic } from '../utils/haptics';
+import { computeAdaptiveCardTheme } from '../utils/contrastTheme';
+import { useGoogleFont } from '../utils/webDesignLibrary';
 import { EventQrMatrix } from './EventQrMatrix';
 
 interface PrintKeepsakeModalProps {
@@ -14,10 +16,31 @@ interface PrintKeepsakeModalProps {
 export function PrintKeepsakeModal({ open, event, onClose }: PrintKeepsakeModalProps) {
   const [downloadingPng, setDownloadingPng] = useState(false);
 
+  useGoogleFont(event.customFontName);
+
   if (!open) return null;
 
-  const theme = getColorTheme(event.colorTheme);
+  const baseTheme = getColorTheme(event.colorTheme);
+  const adaptive = computeAdaptiveCardTheme({
+    bgHex: event.customBgHex || baseTheme.bgHex,
+    accentHex: event.customAccentHex || baseTheme.accentHex,
+    preferredIsDark: baseTheme.isDark,
+    hasPhotoBg: Boolean(event.bgImageUrl),
+  });
+  const theme = {
+    ...baseTheme,
+    bgHex: adaptive.bgHex,
+    accentHex: adaptive.readableAccentHex,
+    isDark: adaptive.isDark,
+    textHex: adaptive.textHex,
+    mutedTextHex: adaptive.mutedTextHex,
+    panelBg: adaptive.panelBg,
+    panelBorder: adaptive.panelBorder,
+  };
   const fontCls = getFontClass(event.fontFamily);
+  const customFontStyle = event.customFontName
+    ? { fontFamily: `"${event.customFontName}", serif` }
+    : undefined;
   const lang = getLanguageMeta(event.language);
   const enabledFunctions = event.functions.filter((f) => f.enabled);
   const inviteUrl =
@@ -69,7 +92,7 @@ export function PrintKeepsakeModal({ open, event, onClose }: PrintKeepsakeModalP
 
       // Couple headline
       ctx.fillStyle = theme.isDark ? '#fdf8f5' : '#1e1719';
-      ctx.font = 'italic bold 76px "Playfair Display", Georgia, serif';
+      ctx.font = `italic bold 76px "${event.customFontName || 'Playfair Display'}", Georgia, serif`;
       ctx.fillText(event.couple.slice(0, 34), 540, 360);
 
       // Divider
@@ -185,16 +208,28 @@ export function PrintKeepsakeModal({ open, event, onClose }: PrintKeepsakeModalP
             dir={lang.dir}
             className="gt-print-keepsake relative w-full max-w-[540px] p-6 sm:p-9 rounded-2xl border-2 text-center shadow-lg"
             style={{
-              backgroundColor: theme.isDark ? theme.bgHex : '#fffdf9',
-              color: theme.isDark ? '#fdf8f5' : '#1e1719',
+              backgroundColor: theme.isDark ? theme.bgHex : event.customBgHex || '#fffdf9',
+              color: theme.textHex,
               borderColor: theme.accentHex,
             }}
           >
             {/* Print Crop / Trim Corner Marks */}
-            <span className="absolute -top-2 -left-2 w-4 h-4 border-t-2 border-l-2 border-[#6d1220]" />
-            <span className="absolute -top-2 -right-2 w-4 h-4 border-t-2 border-r-2 border-[#6d1220]" />
-            <span className="absolute -bottom-2 -left-2 w-4 h-4 border-b-2 border-l-2 border-[#6d1220]" />
-            <span className="absolute -bottom-2 -right-2 w-4 h-4 border-b-2 border-r-2 border-[#6d1220]" />
+            <span
+              className="absolute -top-2 -left-2 w-4 h-4 border-t-2 border-l-2"
+              style={{ borderColor: theme.accentHex }}
+            />
+            <span
+              className="absolute -top-2 -right-2 w-4 h-4 border-t-2 border-r-2"
+              style={{ borderColor: theme.accentHex }}
+            />
+            <span
+              className="absolute -bottom-2 -left-2 w-4 h-4 border-b-2 border-l-2"
+              style={{ borderColor: theme.accentHex }}
+            />
+            <span
+              className="absolute -bottom-2 -right-2 w-4 h-4 border-b-2 border-r-2"
+              style={{ borderColor: theme.accentHex }}
+            />
 
             <div
               className="text-[11px] font-bold uppercase tracking-[0.24em]"
@@ -203,28 +238,43 @@ export function PrintKeepsakeModal({ open, event, onClose }: PrintKeepsakeModalP
               {lang.copy.invitedEyebrow} &middot; {event.tradition}
             </div>
 
-            <h2 className={`${fontCls} text-3xl sm:text-4xl font-bold mt-4 leading-tight`}>
+            <h2
+              className={`${fontCls} text-3xl sm:text-4xl font-bold mt-4 leading-tight`}
+              style={customFontStyle}
+            >
               {event.couple}
             </h2>
-            <div className="text-xs sm:text-sm font-semibold opacity-90 mt-1">{event.title}</div>
+            <div className="text-xs sm:text-sm font-semibold mt-1" style={{ color: theme.mutedTextHex }}>
+              {event.title}
+            </div>
 
             <div className="w-16 h-px mx-auto my-5" style={{ backgroundColor: theme.accentHex }} />
 
-            <p className="text-xs sm:text-sm italic opacity-90 leading-relaxed max-w-md mx-auto">
+            <p
+              className="text-xs sm:text-sm italic leading-relaxed max-w-md mx-auto"
+              style={{ color: theme.mutedTextHex }}
+            >
               &ldquo;{event.wording}&rdquo;
             </p>
 
             {enabledFunctions.length > 0 && (
-              <div className="mt-5 pt-4 border-t border-current/15 grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+              <div
+                className="mt-5 pt-4 border-t grid grid-cols-1 sm:grid-cols-2 gap-2 text-left"
+                style={{ borderColor: theme.panelBorder }}
+              >
                 {enabledFunctions.slice(0, 4).map((fn) => (
                   <div
                     key={fn.id}
-                    className="p-2.5 rounded-lg border border-current/15 bg-black/5 text-xs"
+                    className="p-2.5 rounded-lg border text-xs"
+                    style={{
+                      backgroundColor: theme.panelBg,
+                      borderColor: theme.panelBorder,
+                    }}
                   >
                     <div className="font-bold" style={{ color: theme.accentHex }}>
                       {fn.title}
                     </div>
-                    <div className="opacity-85">
+                    <div style={{ color: theme.mutedTextHex }}>
                       {fn.time} &middot; {fn.gate}
                     </div>
                   </div>
@@ -232,7 +282,13 @@ export function PrintKeepsakeModal({ open, event, onClose }: PrintKeepsakeModalP
               </div>
             )}
 
-            <div className="mt-5 p-4 rounded-xl border border-current/20 bg-black/5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div
+              className="mt-5 p-4 rounded-xl border flex flex-col sm:flex-row items-center justify-between gap-4"
+              style={{
+                backgroundColor: theme.panelBg,
+                borderColor: theme.panelBorder,
+              }}
+            >
               <div className="text-left space-y-1">
                 <div className="text-xs font-bold" style={{ color: theme.accentHex }}>
                   {event.date}

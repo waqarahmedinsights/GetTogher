@@ -340,7 +340,7 @@ export function GuestCardScannerModal({
                 {cameraActive ? (
                   <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
                     <div className="w-44 h-44 rounded-2xl border-2 border-[#dcba6d] shadow-[0_0_0_999px_rgba(0,0,0,0.4)] flex items-center justify-center">
-                      <ScanLine className="w-8 h-8 text-[#dcba6d] animate-pulse" />
+                      <ScanLine className="w-8 h-8 text-[#dcba6d]" />
                     </div>
                   </div>
                 ) : (

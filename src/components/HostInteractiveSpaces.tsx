@@ -546,7 +546,7 @@ export function HostInteractiveSpaces({
                   <button
                     type="button"
                     onClick={stopVoiceRecording}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#a4133c] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer animate-pulse"
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#a4133c] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Square className="w-3.5 h-3.5" />
                     <span>Stop Recording</span>

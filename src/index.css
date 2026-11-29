@@ -47,6 +47,47 @@
   font-variant-numeric: tabular-nums;
 }
 
+.gt-font-serif {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.gt-font-cormorant {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+.gt-font-calligraphic {
+  font-family: "Great Vibes", "Playfair Display", Georgia, cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.gt-font-copperplate {
+  font-family: "Pinyon Script", "Playfair Display", Georgia, cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.gt-font-brush {
+  font-family: "Alex Brush", "Playfair Display", Georgia, cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.gt-font-bodoni {
+  font-family: "Bodoni Moda", Georgia, serif;
+}
+
+.gt-font-heritage {
+  font-family: "Cinzel", Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.gt-font-modern {
+  font-family: "Manrope", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+
 .bg-maroon-gradient {
   background: linear-gradient(135deg, #9d1735 0%, #741024 55%, #4a0c16 100%);
 }

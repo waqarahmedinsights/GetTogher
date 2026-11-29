@@ -11,16 +11,24 @@ export type EventLanguageCode = 'en' | 'ur' | 'hi' | 'ar' | 'pa' | 'fr' | 'es';
 export type EventFontFamily =
   | 'serif-editorial'
   | 'calligraphic'
+  | 'cormorant-arch'
+  | 'copperplate-script'
+  | 'brush-romance'
+  | 'vogue-bodoni'
   | 'modern-sans'
   | 'heritage-display';
 
 export type EventColorThemeId =
   | 'maroon-gold'
   | 'emerald-gold'
+  | 'blush-rose'
+  | 'sage-botanical'
+  | 'dusty-rose-gold'
+  | 'terracotta-ivory'
   | 'saffron-crimson'
   | 'navy-champagne'
-  | 'corporate-slate'
-  | 'blush-rose';
+  | 'velvet-plum'
+  | 'corporate-slate';
 
 export type EventAnimationStyle =
   | 'wax-flip'
@@ -113,6 +121,7 @@ export interface AppEventRecord {
   eventMode: 'single' | 'combine';
   status: 'draft' | 'published';
   isActive: boolean;
+  isSample?: boolean;
   language: EventLanguageCode;
   couple: string;
   date: string;
@@ -123,7 +132,10 @@ export interface AppEventRecord {
   dressCode: string;
   wording: string;
   fontFamily: EventFontFamily;
+  customFontName?: string;
   colorTheme: EventColorThemeId;
+  customBgHex?: string;
+  customAccentHex?: string;
   animationStyle: EventAnimationStyle;
   bgImageUrl: string;
   songId: string;

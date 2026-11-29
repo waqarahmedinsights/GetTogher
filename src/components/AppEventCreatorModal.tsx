@@ -49,7 +49,10 @@ import {
 } from '../types/appWorkspace';
 import { getCoupleMonogram, PinterestDesignStyle } from '../types/cardStudio';
 import { celebrationAudio } from '../utils/celebrationAudio';
+import { computeAdaptiveCardTheme } from '../utils/contrastTheme';
+import { useGoogleFont } from '../utils/webDesignLibrary';
 import { CoutureCardBackdrop } from './CoutureCardBackdrop';
+import { DesignExplorerModal, DesignExplorerSection } from './DesignExplorerModal';
 import { EventCalendarPicker } from './EventCalendarPicker';
 import { EventQrMatrix } from './EventQrMatrix';
 
@@ -136,7 +139,9 @@ export function AppEventCreatorModal({
   onClose,
   onSaveEvent,
 }: AppEventCreatorModalProps) {
-  const [stepTab, setStepTab] = useState<CreatorStepId>('card');
+  const [stepTab, setStepTab] = useState<CreatorStepId>(
+    editingEvent ? 'details' : 'card'
+  );
   const [tradition, setTradition] = useState<EventTraditionType>(
     editingEvent?.tradition || 'Muslim'
   );
@@ -154,16 +159,24 @@ export function AppEventCreatorModal({
     editingEvent?.eventMode || 'combine'
   );
   const [language, setLanguage] = useState<EventLanguageCode>(editingEvent?.language || 'en');
-  const [title, setTitle] = useState(editingEvent?.title || '');
-  const [couple, setCouple] = useState(editingEvent?.couple || '');
-  const [date, setDate] = useState(editingEvent?.date || 'Saturday · 26 December · 7:30 PM');
+  const [title, setTitle] = useState(
+    editingEvent && !editingEvent.isSample ? editingEvent.title : ''
+  );
+  const [couple, setCouple] = useState(
+    editingEvent && !editingEvent.isSample ? editingEvent.couple : ''
+  );
+  const [date, setDate] = useState(
+    editingEvent && !editingEvent.isSample ? editingEvent.date : ''
+  );
   const [dressCode, setDressCode] = useState(
-    editingEvent?.dressCode || 'Formal Eastern · Maroon & Gold'
+    editingEvent && !editingEvent.isSample ? editingEvent.dressCode : ''
   );
   const [wording, setWording] = useState(
-    editingEvent?.wording ||
-      'With grateful hearts and warm blessings, we cordially invite you to share in this joyous occasion.'
+    editingEvent && !editingEvent.isSample
+      ? editingEvent.wording
+      : 'With grateful hearts and warm blessings, we cordially invite you to share in this joyous occasion.'
   );
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   // Host-Controlled Optional Features
   const [enabledOptions, setEnabledOptions] = useState(
@@ -198,21 +211,21 @@ export function AppEventCreatorModal({
 
   // Venue Lookup
   const [venueMode, setVenueMode] = useState<'registered' | 'custom'>(
-    editingEvent?.venueMode || 'registered'
+    editingEvent?.venueMode || 'custom'
   );
   const [selectedVenueId, setSelectedVenueId] = useState(REGISTERED_VENUES[0].id);
-  const [venue, setVenue] = useState(editingEvent?.venue || REGISTERED_VENUES[0].name);
-  const [city, setCity] = useState(editingEvent?.city || REGISTERED_VENUES[0].city);
+  const [venue, setVenue] = useState(
+    editingEvent && !editingEvent.isSample ? editingEvent.venue : ''
+  );
+  const [city, setCity] = useState(
+    editingEvent && !editingEvent.isSample ? editingEvent.city : ''
+  );
   const [mapLat, setMapLat] = useState(editingEvent?.mapLat || REGISTERED_VENUES[0].lat);
   const [mapLng, setMapLng] = useState(editingEvent?.mapLng || REGISTERED_VENUES[0].lng);
 
   // Combine Functions
   const [functions, setFunctions] = useState<EventFunctionItem[]>(
-    editingEvent?.functions || [
-      { id: 'f-1', title: 'Mehndi & Welcome Gathering', time: '6:30 PM', gate: 'Courtyard Gate A', enabled: true },
-      { id: 'f-2', title: 'Main Ceremony & Vows', time: '7:45 PM', gate: 'Crystal Arch Hall', enabled: true },
-      { id: 'f-3', title: 'Grand Banquet & Dinner', time: '9:00 PM', gate: 'Royal Veranda', enabled: true },
-    ]
+    editingEvent?.functions || []
   );
   const [newFnTitle, setNewFnTitle] = useState('');
   const [newFnTime, setNewFnTime] = useState('');
@@ -220,9 +233,7 @@ export function AppEventCreatorModal({
 
   // Welcome Members
   const [welcomeMembers, setWelcomeMembers] = useState<WelcomeMemberItem[]>(
-    editingEvent?.welcomeMembers || [
-      { id: 'wm-init-1', name: 'Tariq Mahmood', phone: '+92 300 4128901', role: 'Lead Host' },
-    ]
+    editingEvent && !editingEvent.isSample ? editingEvent.welcomeMembers : []
   );
   const [wmName, setWmName] = useState('');
   const [wmPhone, setWmPhone] = useState('');
@@ -232,8 +243,17 @@ export function AppEventCreatorModal({
   const [fontFamily, setFontFamily] = useState<EventFontFamily>(
     editingEvent?.fontFamily || 'serif-editorial'
   );
+  const [customFontName, setCustomFontName] = useState<string>(
+    editingEvent?.customFontName || ''
+  );
   const [colorTheme, setColorTheme] = useState<EventColorThemeId>(
     editingEvent?.colorTheme || 'maroon-gold'
+  );
+  const [customBgHex, setCustomBgHex] = useState<string>(
+    editingEvent?.customBgHex || ''
+  );
+  const [customAccentHex, setCustomAccentHex] = useState<string>(
+    editingEvent?.customAccentHex || ''
   );
   const [animationStyle, setAnimationStyle] = useState<EventAnimationStyle>(
     editingEvent?.animationStyle || 'wax-flip'
@@ -247,8 +267,39 @@ export function AppEventCreatorModal({
   const [previewPlayingId, setPreviewPlayingId] = useState<string | null>(null);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [explorerOpen, setExplorerOpen] = useState(false);
+  const [explorerSection, setExplorerSection] = useState<DesignExplorerSection>('fonts');
 
-  const liveTheme = useMemo(() => getColorTheme(colorTheme), [colorTheme]);
+  useGoogleFont(customFontName);
+
+  const openExplorer = (sec: DesignExplorerSection) => {
+    setExplorerSection(sec);
+    setExplorerOpen(true);
+  };
+
+  const liveTheme = useMemo(() => {
+    const base = getColorTheme(colorTheme);
+    const bg = customBgHex || base.bgHex;
+    const accent = customAccentHex || base.accentHex;
+    const adaptive = computeAdaptiveCardTheme({
+      bgHex: bg,
+      accentHex: accent,
+      preferredIsDark: base.isDark,
+      hasPhotoBg: Boolean(bgImageUrl),
+    });
+    return {
+      ...base,
+      bgHex: adaptive.bgHex,
+      accentHex: adaptive.readableAccentHex,
+      isDark: adaptive.isDark,
+      textHex: !customBgHex ? base.textHex : adaptive.textHex,
+      mutedTextHex: adaptive.mutedTextHex,
+      panelBg: adaptive.panelBg,
+      panelBorder: adaptive.panelBorder,
+      pillBg: adaptive.pillBg,
+      textShadow: adaptive.textShadow,
+    };
+  }, [colorTheme, customBgHex, customAccentHex, bgImageUrl]);
   const liveFontClass = useMemo(() => getFontClass(fontFamily), [fontFamily]);
   const liveLangMeta = useMemo(() => getLanguageMeta(language), [language]);
   const liveSelectedCard = useMemo(() => {
@@ -321,11 +372,10 @@ export function AppEventCreatorModal({
   const handlePickCardDesign = (card: CardDesign) => {
     setCardTemplateId(card.id);
     setBgImageUrl(card.canvasImage);
+    setOgThumbnailUrl(card.canvasImage);
     setColorTheme(inferColorThemeFromCard(card));
-    setDressCode(card.dressCode);
+    if (!dressCode.trim()) setDressCode(card.dressCode);
     setWording(card.invitationWording);
-    if (!couple.trim()) setCouple(card.defaultCouple);
-    if (!title.trim()) setTitle(`${card.defaultCouple} · ${card.eventTitle}`);
   };
 
   const handleRegisteredVenueChange = (id: string) => {
@@ -374,14 +424,28 @@ export function AppEventCreatorModal({
   const handleSave = async (status: 'draft' | 'published', e?: FormEvent) => {
     if (e) e.preventDefault();
     if (submitting) return;
+
+    const cleanCouple = couple.trim();
+    const cleanVenue = venue.trim();
+    const cleanDate = date.trim();
+
+    if (!cleanCouple) {
+      setValidationError('Please enter your own Couple / Host Name before saving.');
+      setStepTab('details');
+      return;
+    }
+    if (status === 'published' && (!cleanVenue || !cleanDate)) {
+      setValidationError('Please select a Date and enter your Venue before publishing live.');
+      setStepTab('details');
+      return;
+    }
+
+    setValidationError(null);
     setSubmitting(true);
     celebrationAudio.stop();
     setPreviewPlayingId(null);
 
-    const resolvedCouple =
-      couple.trim() ||
-      (tradition === 'Corporate' ? 'AppsNation Executive Summit' : 'Amina & Hamza');
-    const resolvedTitle = title.trim() || `${resolvedCouple} · ${eventTypeLabel}`;
+    const resolvedTitle = title.trim() || `${cleanCouple} · ${eventTypeLabel}`;
 
     // Sync live OpenGraph Meta Tags in document head for instant social link previews
     if (typeof document !== 'undefined') {
@@ -409,19 +473,23 @@ export function AppEventCreatorModal({
           eventMode,
           status,
           isActive: status === 'published',
+          isSample: false,
           language,
           title: resolvedTitle,
-          couple: resolvedCouple,
-          date,
-          venue,
+          couple: cleanCouple,
+          date: cleanDate || 'Date TBD',
+          venue: cleanVenue || 'Venue TBD',
           venueMode,
-          city,
+          city: city.trim() || 'City',
           mapLat,
           mapLng,
           dressCode,
           wording,
           fontFamily,
+          customFontName: customFontName || undefined,
           colorTheme,
+          customBgHex: customBgHex || undefined,
+          customAccentHex: customAccentHex || undefined,
           animationStyle,
           bgImageUrl,
           songId,
@@ -748,7 +816,84 @@ export function AppEventCreatorModal({
                   ))}
                 </div>
 
-                {/* Ready-Made Pure Stationery Card Gallery (No Raster Images) */}
+                {/* 1-Tap Quick Font & Color Style Strip Right Inside Step 1 */}
+                <div className="p-3 rounded-2xl bg-[#fdf8f5] border border-[#e9e1e2] space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#6d1220]">
+                      Quick Customize: Font, Color &amp; Frame
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openExplorer('fonts')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#fdf0f3] border border-[#6d1220]/30 text-[11px] font-bold text-[#6d1220] hover:bg-[#6d1220] hover:text-white cursor-pointer"
+                      >
+                        <Globe className="w-3 h-3" />
+                        <span>More Fonts (Net)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openExplorer('colors')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#e9e1e2] text-[11px] font-bold text-[#6d1220] hover:border-[#6d1220] cursor-pointer"
+                      >
+                        <span>More Colors</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openExplorer('designs')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#e9e1e2] text-[11px] font-bold text-[#6d1220] hover:border-[#6d1220] cursor-pointer"
+                      >
+                        <span>More Designs (Net)</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    {FONT_PRESETS.map((f) => (
+                      <button
+                        key={`qfont-${f.id}`}
+                        type="button"
+                        onClick={() => {
+                          setCustomFontName('');
+                          setFontFamily(f.id);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl border text-left shrink-0 cursor-pointer ${
+                          !customFontName && fontFamily === f.id
+                            ? 'bg-[#6d1220] text-white border-[#6d1220]'
+                            : 'bg-white text-[#211a1c] border-[#e9e1e2]'
+                        }`}
+                      >
+                        <div className={`${f.cssClass} text-sm leading-tight`}>{f.previewText}</div>
+                        <div className="text-[9px] opacity-80">{f.label.split(' ')[0]}</div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                    {COLOR_THEME_PRESETS.map((c) => (
+                      <button
+                        key={`qcol-${c.id}`}
+                        type="button"
+                        onClick={() => {
+                          setCustomBgHex('');
+                          setCustomAccentHex('');
+                          setColorTheme(c.id);
+                        }}
+                        title={c.label}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-bold shrink-0 cursor-pointer ${
+                          !customBgHex && colorTheme === c.id ? 'ring-2 ring-[#dcba6d] border-[#6d1220]' : 'border-[#e9e1e2]'
+                        }`}
+                        style={{ backgroundColor: c.bgHex, color: c.textHex }}
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-white/40"
+                          style={{ backgroundColor: c.accentHex }}
+                        />
+                        <span>{c.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Ready-Made Pinterest Stationery Card Gallery */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-[#6d1220]">
@@ -756,7 +901,7 @@ export function AppEventCreatorModal({
                       {catalogResult.totalMatched ?? '500+'})
                     </span>
                     <span className="text-[11px] text-[#0e7a5f] font-semibold">
-                      Pure typography &amp; foil
+                      Tap card to apply &amp; customize
                     </span>
                   </div>
 
@@ -777,11 +922,12 @@ export function AppEventCreatorModal({
                           }`}
                         >
                           <div
-                            className="relative h-28 overflow-hidden p-2.5 flex flex-col justify-between text-center"
+                            className="relative h-32 overflow-hidden p-2.5 flex flex-col justify-between text-center"
                             style={{ color: card.isDarkCanvas ? '#fdf8f5' : card.textColor }}
                           >
                             <CoutureCardBackdrop
                               isDark={card.isDarkCanvas}
+                              bgImageUrl={card.canvasImage}
                               accentColor={accentInk}
                               designStyle={card.designStyle}
                               tradition={card.tradition}
@@ -800,7 +946,7 @@ export function AppEventCreatorModal({
                               >
                                 {monogram}
                               </div>
-                              <div className="font-serif text-[11px] font-bold leading-tight line-clamp-2">
+                              <div className="gt-font-calligraphic text-sm leading-tight line-clamp-2">
                                 {card.themeName}
                               </div>
                             </div>
@@ -839,6 +985,16 @@ export function AppEventCreatorModal({
             {/* ================= CHAPTER 2: COUPLE / HOST NAMES, DATE, LANGUAGE & VENUE ================= */}
             {stepTab === 'details' && (
               <div className="space-y-3.5">
+                {editingEvent?.isSample && (
+                  <div className="p-3 rounded-xl bg-[#fffbeb] border border-[#b45309]/35 text-xs font-semibold text-[#92400e]">
+                    Sample design selected &mdash; add your own Couple/Host Name, Date &amp; Venue to activate this event.
+                  </div>
+                )}
+                {validationError && (
+                  <div className="p-3 rounded-xl bg-[#fdf0f3] border border-[#6d1220]/40 text-xs font-bold text-[#6d1220]">
+                    {validationError}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block">
                     <span className="block text-xs font-semibold text-[#5e5257] mb-1">
@@ -1282,42 +1438,93 @@ export function AppEventCreatorModal({
             {stepTab === 'polish' && (
               <div className="space-y-4">
                 <div>
-                  <div className="text-xs font-bold text-[#6d1220] mb-1.5 inline-flex items-center gap-1.5">
-                    <Type className="w-3.5 h-3.5" />
-                    <span>Card Typography</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <div className="text-xs font-bold text-[#6d1220] inline-flex items-center gap-1.5">
+                      <Type className="w-3.5 h-3.5" />
+                      <span>Calligraphy &amp; Editorial Font Library</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openExplorer('fonts')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#fdf0f3] border border-[#6d1220]/30 text-[11px] font-bold text-[#6d1220] hover:bg-[#6d1220] hover:text-white cursor-pointer"
+                    >
+                      <Globe className="w-3 h-3" />
+                      <span>More Fonts &amp; Search Net</span>
+                    </button>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {customFontName && (
+                    <div className="mb-2 px-3 py-1.5 rounded-xl bg-[#fdf0f3] border border-[#c19a4b]/60 text-[11px] font-semibold text-[#6d1220] flex items-center justify-between">
+                      <span>
+                        Online Font Selected:{' '}
+                        <strong style={{ fontFamily: `"${customFontName}", serif` }}>{customFontName}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openExplorer('fonts')}
+                        className="underline font-bold cursor-pointer"
+                      >
+                        Switch
+                      </button>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {FONT_PRESETS.map((f) => (
                       <button
                         key={f.id}
                         type="button"
-                        onClick={() => setFontFamily(f.id)}
-                        className={`p-2 rounded-xl border text-left cursor-pointer ${
-                          fontFamily === f.id
+                        onClick={() => {
+                          setCustomFontName('');
+                          setFontFamily(f.id);
+                        }}
+                        className={`p-2.5 rounded-xl border text-left cursor-pointer flex items-center justify-between gap-2 ${
+                          !customFontName && fontFamily === f.id
                             ? 'bg-[#6d1220] text-white border-[#6d1220]'
                             : 'bg-[#fdf8f5] text-[#211a1c] border-[#e9e1e2]'
                         }`}
                       >
-                        <div className={`${f.cssClass} text-sm font-bold`}>{f.previewText}</div>
-                        <div className="text-[10px] opacity-85 truncate">{f.label}</div>
+                        <div className="min-w-0">
+                          <div className={`${f.cssClass} text-lg leading-tight truncate`}>
+                            {couple.trim() || f.previewText}
+                          </div>
+                          <div className="text-[10px] opacity-85 truncate">
+                            {f.label} &middot; {f.category}
+                          </div>
+                        </div>
+                        {!customFontName && fontFamily === f.id && (
+                          <Check className="w-3.5 h-3.5 text-[#dcba6d] shrink-0" />
+                        )}
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-xs font-bold text-[#6d1220] mb-1.5 inline-flex items-center gap-1.5">
-                    <Palette className="w-3.5 h-3.5" />
-                    <span>Event Color Palette</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <div className="text-xs font-bold text-[#6d1220] inline-flex items-center gap-1.5">
+                      <Palette className="w-3.5 h-3.5" />
+                      <span>Event Color Palette</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openExplorer('colors')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#fdf0f3] border border-[#6d1220]/30 text-[11px] font-bold text-[#6d1220] hover:bg-[#6d1220] hover:text-white cursor-pointer"
+                    >
+                      <Palette className="w-3 h-3" />
+                      <span>More Themes &amp; Custom Colors</span>
+                    </button>
                   </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     {COLOR_THEME_PRESETS.map((c) => (
                       <button
                         key={c.id}
                         type="button"
-                        onClick={() => setColorTheme(c.id)}
+                        onClick={() => {
+                          setCustomBgHex('');
+                          setCustomAccentHex('');
+                          setColorTheme(c.id);
+                        }}
                         className={`p-2 rounded-xl border text-left cursor-pointer ${
-                          colorTheme === c.id
+                          !customBgHex && colorTheme === c.id
                             ? 'border-[#6d1220] ring-2 ring-[#dcba6d]'
                             : 'border-[#e9e1e2]'
                         }`}
@@ -1334,37 +1541,48 @@ export function AppEventCreatorModal({
                 </div>
 
                 <div>
-                  <div className="text-xs font-bold text-[#6d1220] mb-1.5">
-                    Pure Stationery Foil Accent (No Card Photo Clutter)
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <span className="text-xs font-bold text-[#6d1220]">
+                      Botanical &amp; Velvet Canvas Backdrop
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openExplorer('designs')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#fdf0f3] border border-[#6d1220]/30 text-[11px] font-bold text-[#6d1220] hover:bg-[#6d1220] hover:text-white cursor-pointer"
+                    >
+                      <Globe className="w-3 h-3" />
+                      <span>More Designs &amp; Search Net</span>
+                    </button>
                   </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                    {EVENT_BG_PRESETS.map((bg, idx) => {
-                      const matchedPalette = COLOR_THEME_PRESETS[idx % COLOR_THEME_PRESETS.length];
-                      return (
-                        <button
-                          key={bg.id}
-                          type="button"
-                          onClick={() => {
-                            setBgImageUrl(bg.url);
-                            setColorTheme(matchedPalette.id);
-                          }}
-                          className={`rounded-xl border-2 cursor-pointer text-left p-2 gt-card-lift ${
-                            bgImageUrl === bg.url
-                              ? 'border-[#6d1220] ring-2 ring-[#dcba6d]'
-                              : 'border-[#e9e1e2]'
-                          }`}
-                          style={{ backgroundColor: matchedPalette.bgHex, color: matchedPalette.textHex }}
-                        >
-                          <div
-                            className="w-3.5 h-3.5 rounded-full border border-white/40 mb-1"
-                            style={{ backgroundColor: matchedPalette.accentHex }}
-                          />
-                          <div className="text-[9px] font-semibold truncate">
-                            {bg.label}
-                          </div>
-                        </button>
-                      );
-                    })}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {EVENT_BG_PRESETS.map((bg) => (
+                      <button
+                        key={bg.id}
+                        type="button"
+                        onClick={() => {
+                          setBgImageUrl(bg.url);
+                          setCustomBgHex('');
+                          setCustomAccentHex('');
+                          setColorTheme(bg.themeId);
+                          setOgThumbnailUrl(bg.url);
+                        }}
+                        className={`rounded-xl overflow-hidden border-2 cursor-pointer text-left gt-card-lift bg-white ${
+                          bgImageUrl === bg.url
+                            ? 'border-[#6d1220] ring-2 ring-[#dcba6d]'
+                            : 'border-[#e9e1e2]'
+                        }`}
+                      >
+                        <img
+                          src={bg.url}
+                          alt={bg.label}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-14 object-cover"
+                        />
+                        <div className="px-2 py-1 text-[10px] font-semibold text-[#1e1719] truncate">
+                          {bg.label}
+                        </div>
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -1551,19 +1769,32 @@ export function AppEventCreatorModal({
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#6d1220]">
-                  <span className="w-2 h-2 rounded-full bg-[#0e7a5f] animate-pulse" />
-                  <span>LIVE CARD PREVIEW</span>
+                <div className="text-[11px] font-bold text-[#6d1220]">
+                  LIVE CARD PREVIEW
                 </div>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-[#e9e1e2] text-[#5e5257] truncate">
+                <span className="text-[10px] font-semibold text-[#5e5257] truncate">
                   {liveTheme.label}
                 </span>
               </div>
 
-              {/* Live Luxury Stationery Card Frame */}
+              {/* Live Luxury Stationery Card Frame (Click to jump to edit text) */}
               <div
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  setShowMobilePreview(false);
+                  setStepTab('details');
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setShowMobilePreview(false);
+                    setStepTab('details');
+                  }
+                }}
+                title="Click card to edit names, date & venue"
                 dir={liveLangMeta.dir}
-                className="relative rounded-2xl overflow-hidden border-2 gt-shadow-royal gt-foil-sweep min-h-[395px] flex flex-col justify-between p-4 text-center transition-colors duration-200"
+                className="relative rounded-2xl overflow-hidden border-2 gt-shadow-royal gt-foil-sweep min-h-[395px] flex flex-col justify-between p-4 text-center transition-colors duration-200 cursor-pointer"
                 style={{
                   backgroundColor: liveTheme.bgHex,
                   borderColor: liveTheme.accentHex,
@@ -1606,18 +1837,27 @@ export function AppEventCreatorModal({
                 </div>
 
                 {/* Live Center Couple Name, Type & Wording */}
-                <div className="relative z-10 my-auto py-3 space-y-2">
-                  <div className="text-[11px] font-semibold opacity-90">
+                <div
+                  className="relative z-10 my-auto py-3 space-y-2"
+                  style={{ textShadow: liveTheme.textShadow }}
+                >
+                  <div className="text-[11px] font-semibold" style={{ color: liveTheme.mutedTextHex }}>
                     {tradition} &middot; {eventTypeLabel}
                   </div>
-                  <div className={`${liveFontClass} italic text-2xl font-bold leading-snug break-words`}>
-                    {couple.trim() ||
-                      (tradition === 'Corporate'
-                        ? 'AppsNation Summit 2026'
-                        : 'Zainab & Hamza')}
+                  <div
+                    className={`${liveFontClass} ${
+                      fontFamily === 'calligraphic' ||
+                      fontFamily === 'copperplate-script' ||
+                      fontFamily === 'brush-romance'
+                        ? 'text-3xl'
+                        : 'text-2xl'
+                    } font-bold leading-snug break-words`}
+                    style={customFontName ? { fontFamily: `"${customFontName}", serif` } : undefined}
+                  >
+                    {couple.trim() || 'Your Couple / Host Name'}
                   </div>
                   {title.trim() && (
-                    <div className="text-[11px] font-medium opacity-85 truncate">
+                    <div className="text-[11px] font-medium truncate" style={{ color: liveTheme.mutedTextHex }}>
                       {title.trim()}
                     </div>
                   )}
@@ -1625,7 +1865,10 @@ export function AppEventCreatorModal({
                     className="w-12 h-[1.5px] mx-auto"
                     style={{ backgroundColor: liveTheme.accentHex }}
                   />
-                  <p className="text-[11px] leading-relaxed italic opacity-90 line-clamp-3 px-1">
+                  <p
+                    className="text-[11px] leading-relaxed italic line-clamp-3 px-1"
+                    style={{ color: liveTheme.mutedTextHex }}
+                  >
                     &ldquo;{wording.trim() || 'Cordially inviting you to celebrate with us.'}&rdquo;
                   </p>
 
@@ -1641,8 +1884,9 @@ export function AppEventCreatorModal({
                           key={fn.id}
                           className="px-2 py-0.5 rounded-full text-[9px] font-semibold border"
                           style={{
-                            borderColor: `${liveTheme.accentHex}70`,
-                            backgroundColor: 'rgba(0,0,0,0.22)',
+                            borderColor: liveTheme.panelBorder,
+                            backgroundColor: liveTheme.pillBg,
+                            color: liveTheme.textHex,
                           }}
                         >
                           {fn.title.split(' ')[0]} &middot; {fn.time}
@@ -1653,13 +1897,11 @@ export function AppEventCreatorModal({
 
                 {/* Live Date, Venue & Optional Dress Code */}
                 <div
-                  className="relative z-10 rounded-xl p-2.5 border text-[10px] space-y-1"
+                  className="relative z-10 rounded-xl p-2.5 border text-[10px] space-y-1 backdrop-blur-xs"
                   style={{
-                    borderColor: `${liveTheme.accentHex}66`,
-                    backgroundColor:
-                      liveTheme.id === 'blush-rose'
-                        ? 'rgba(255,255,255,0.88)'
-                        : 'rgba(0,0,0,0.45)',
+                    borderColor: liveTheme.panelBorder,
+                    backgroundColor: liveTheme.panelBg,
+                    color: liveTheme.textHex,
                   }}
                 >
                   <div className="flex items-center justify-center gap-1 font-bold">
@@ -1797,6 +2039,39 @@ export function AppEventCreatorModal({
           </div>
         </div>
       )}
+
+      <DesignExplorerModal
+        open={explorerOpen}
+        initialSection={explorerSection}
+        couplePreview={couple.trim() || 'Saira & Zain'}
+        activeCustomFontName={customFontName || undefined}
+        activeFontId={fontFamily}
+        activeColorThemeId={colorTheme}
+        activeBgHex={liveTheme.bgHex}
+        activeAccentHex={liveTheme.accentHex}
+        activeBgUrl={bgImageUrl}
+        onSelectWebFont={(familyName, fallbackFontId) => {
+          setCustomFontName(familyName);
+          setFontFamily(fallbackFontId);
+        }}
+        onSelectColorPalette={(palette) => {
+          setColorTheme(palette.presetId);
+          setCustomBgHex(palette.bgHex);
+          setCustomAccentHex(palette.accentHex);
+        }}
+        onPickCustomColors={(bgHex, accentHex) => {
+          setCustomBgHex(bgHex);
+          setCustomAccentHex(accentHex);
+        }}
+        onSelectDesignCard={(card) => {
+          handlePickCardDesign(card);
+        }}
+        onSelectBackgroundUrl={(url) => {
+          setBgImageUrl(url);
+          setOgThumbnailUrl(url);
+        }}
+        onClose={() => setExplorerOpen(false)}
+      />
     </div>
   );
 }

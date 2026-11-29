@@ -19,10 +19,8 @@ import {
   Check,
   Clock,
   Copy,
-  Loader2,
   MessageCircle,
   Send,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { AppEventRecord, AppGuestRecord, BudgetItemRecord } from '../types/appWorkspace';
@@ -43,7 +41,7 @@ interface HostAnalyticsAndRemindersProps {
   budgets: BudgetItemRecord[];
 }
 
-interface AiChaserDraft {
+interface RsvpReminderDraft {
   id: string;
   name: string;
   groupTag: string;
@@ -66,9 +64,7 @@ export function HostAnalyticsAndReminders({
   const [alertDelayMinutes, setAlertDelayMinutes] = useState<number>(1);
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
-  const [chaserDrafts, setChaserDrafts] = useState<AiChaserDraft[]>([]);
-  const [chaserLoading, setChaserLoading] = useState(false);
-  const [chaserError, setChaserError] = useState<string | null>(null);
+  const [chaserDrafts, setChaserDrafts] = useState<RsvpReminderDraft[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Register timers for un-fired alerts
@@ -220,30 +216,33 @@ export function HostAnalyticsAndReminders({
     saveScheduledAlerts(next);
   };
 
-  const handleGenerateAiChasers = async () => {
+  const handlePrepareReminders = () => {
     triggerHaptic('medium');
-    setChaserLoading(true);
-    setChaserError(null);
-    try {
-      const res = await fetch('/api/ai/rsvp-chaser', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          eventId: activeEvent.id,
-          eventCode: activeEvent.eventCode,
-        }),
-      });
-      const data = (await res.json()) as { drafts?: AiChaserDraft[]; error?: string };
-      if (!res.ok) {
-        setChaserError(data.error || 'Could not generate AI RSVP chaser messages.');
-      } else {
-        setChaserDrafts(data.drafts || []);
-      }
-    } catch {
-      setChaserError('Network error while generating AI RSVP chasers.');
-    } finally {
-      setChaserLoading(false);
+    const pendingList = eventGuests.filter((g) => g.status === 'Pending');
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'https://gettogether.appsnation.net';
+    const inviteUrl = `${origin}/e/${activeEvent.eventCode}`;
+
+    if (pendingList.length === 0) {
+      setChaserDrafts([
+        {
+          id: `rem-general-${activeEvent.id}`,
+          name: 'All Invited Guests',
+          groupTag: activeEvent.tradition,
+          message: `Assalam-o-Alaikum & Warm Greetings! We are excited to welcome you to ${activeEvent.couple}'s ${activeEvent.eventTypeLabel} on ${activeEvent.date} at ${activeEvent.venue}. Kindly confirm your seats here: ${inviteUrl}`,
+        },
+      ]);
+      return;
     }
+
+    setChaserDrafts(
+      pendingList.map((g) => ({
+        id: g.id,
+        name: g.name,
+        groupTag: g.groupTag || g.familySide || 'Guest Circle',
+        message: `Warm greetings ${g.name}! We would be honored to celebrate ${activeEvent.couple}'s ${activeEvent.eventTypeLabel} with you (${activeEvent.date} at ${activeEvent.venue}). Kindly confirm your ${g.seats} seat(s) using your invite link: ${inviteUrl}`,
+      }))
+    );
   };
 
   const handleCopyDraft = (id: string, text: string) => {
@@ -326,7 +325,7 @@ export function HostAnalyticsAndReminders({
         </div>
 
         <div className="lg:col-span-5 p-5 rounded-2xl bg-white border border-[#e8dfe0] gt-shadow-card">
-          <h3 className="font-serif text-lg font-bold text-[#1e1719]">Smart Circle Breakdown</h3>
+          <h3 className="font-serif text-lg font-bold text-[#1e1719]">Guest Circle Breakdown</h3>
           <p className="text-xs text-[#5c5054] mb-4">
             Guest seats grouped by family, friends &amp; VIP affinity
           </p>
@@ -371,7 +370,7 @@ export function HostAnalyticsAndReminders({
         </div>
       </div>
 
-      {/* Service Worker Local Push Reminder Scheduler & AI 48h RSVP Chaser */}
+      {/* Service Worker Local Push Reminder Scheduler & 48h RSVP Follow-Ups */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Service Worker Local Push Notification Scheduler */}
         <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#e8dfe0] gt-shadow-card space-y-4">
@@ -487,47 +486,36 @@ export function HostAnalyticsAndReminders({
           </div>
         </div>
 
-        {/* AI-Driven 48h Pending RSVP Chaser Concierge */}
+        {/* 48h Pending RSVP WhatsApp Follow-Up Templates */}
         <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#e8dfe0] gt-shadow-card space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6d1220]">
-                <Sparkles className="w-4 h-4 text-[#c19a4b]" />
-                <span>AI Guest Concierge</span>
+                <MessageCircle className="w-4 h-4 text-[#c19a4b]" />
+                <span>Guest Follow-Ups</span>
               </div>
               <h3 className="font-serif text-xl font-bold text-[#1e1719] mt-0.5">
-                48-Hour Smart RSVP Chaser Drafts
+                48-Hour Pending RSVP Reminders
               </h3>
             </div>
             <button
               type="button"
-              disabled={chaserLoading}
-              onClick={() => void handleGenerateAiChasers()}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-maroon-gradient text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              onClick={handlePrepareReminders}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-maroon-gradient text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              {chaserLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Send className="w-3.5 h-3.5 text-[#dcba6d]" />
-              )}
-              <span>{chaserLoading ? 'Drafting...' : 'Draft AI Chasers'}</span>
+              <Send className="w-3.5 h-3.5 text-[#dcba6d]" />
+              <span>Prepare Reminders</span>
             </button>
           </div>
 
           <p className="text-xs text-[#5c5054]">
-            Generates culturally tailored WhatsApp follow-ups for pending guests using your event tradition and timing.
+            Ready-to-send WhatsApp reminders for pending guests with your event date, venue, and RSVP link.
           </p>
 
-          {chaserError && (
-            <div className="p-3 rounded-xl bg-[#fdf0f3] border border-[#e8dfe0] text-xs text-[#6d1220] font-semibold">
-              {chaserError}
-            </div>
-          )}
-
           <div className="space-y-2.5 max-h-64 overflow-y-auto no-scrollbar">
-            {chaserDrafts.length === 0 && !chaserError && (
+            {chaserDrafts.length === 0 && (
               <div className="p-4 rounded-xl bg-[#faf6f4] border border-dashed border-[#e8dfe0] text-xs text-[#5c5054]">
-                Click &ldquo;Draft AI Chasers&rdquo; above to generate personalized WhatsApp messages for pending guests on {activeEvent.eventCode}.
+                Click &ldquo;Prepare Reminders&rdquo; above to draft WhatsApp messages for pending guests on {activeEvent.eventCode}.
               </div>
             )}
             {chaserDrafts.map((d) => (
