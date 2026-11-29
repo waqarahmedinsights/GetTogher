@@ -1,0 +1,292 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-maroon: #6d1220;
+  --color-maroon-deep: #4a0c16;
+  --color-maroon-rose: #a4133c;
+  --color-maroon-soft: #fdf0f3;
+  --color-gold: #c19a4b;
+  --color-gold-bright: #dcba6d;
+  --color-gold-soft: #f8efdb;
+  --color-ivory: #faf6f4;
+  --color-ink: #1e1719;
+  --color-ink-soft: #5c5054;
+  --color-line: #e8dfe0;
+  --color-emerald-accent: #0e7a5f;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: #ffffff;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  section[id] {
+    scroll-margin-top: 84px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-maroon-gradient {
+  background: linear-gradient(135deg, #9d1735 0%, #741024 55%, #4a0c16 100%);
+}
+
+.bg-gold-gradient {
+  background: linear-gradient(135deg, #e5c67b 0%, #c19a4b 100%);
+}
+
+.transition-editorial {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-duration: 180ms;
+}
+
+/* Tactile press feedback for touch & desktop cards */
+.gt-tactile {
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease;
+}
+
+.gt-tactile:active {
+  transform: scale(0.975);
+}
+
+/* Diagonal satin sheen effect on signature action buttons */
+@keyframes gt-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.gt-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.gt-shimmer-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.24) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.gt-shimmer-btn:hover::after {
+  animation: gt-sheen 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Subtle champagne ambient radial highlight for royal containers */
+.gt-royal-surface {
+  background-image: radial-gradient(
+      circle at 100% 0%,
+      rgba(220, 186, 109, 0.16) 0%,
+      transparent 48%
+    ),
+    radial-gradient(circle at 0% 100%, rgba(164, 19, 60, 0.28) 0%, transparent 55%),
+    linear-gradient(135deg, #8c132b 0%, #6d1220 55%, #420914 100%);
+}
+
+/* Safe area bottom padding for iOS notch / home bar */
+.pb-safe {
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+
+/* Luxury layered shadows for web & mobile card surfaces */
+.gt-shadow-card {
+  box-shadow:
+    0 2px 6px -1px rgba(42, 14, 21, 0.05),
+    0 12px 28px -8px rgba(74, 12, 22, 0.11),
+    0 1px 0 0 rgba(255, 255, 255, 0.7) inset;
+}
+
+.gt-shadow-royal {
+  box-shadow:
+    0 8px 20px -4px rgba(26, 4, 9, 0.35),
+    0 28px 64px -14px rgba(74, 12, 22, 0.48),
+    0 0 0 1px rgba(220, 186, 109, 0.25);
+}
+
+.gt-shadow-float {
+  box-shadow:
+    0 -4px 20px -4px rgba(42, 14, 21, 0.08),
+    0 16px 36px -10px rgba(74, 12, 22, 0.16);
+}
+
+.gt-card-lift {
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease;
+}
+
+.gt-card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 6px 16px -4px rgba(42, 14, 21, 0.08),
+    0 22px 42px -12px rgba(109, 18, 32, 0.18),
+    0 0 0 1px rgba(193, 154, 75, 0.38);
+}
+
+@keyframes gt-foil-glide {
+  0% {
+    transform: translateX(-160%) skewX(-22deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.45;
+  }
+  75% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.gt-foil-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.gt-foil-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(220, 186, 109, 0.18) 50%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-22deg);
+  pointer-events: none;
+}
+
+.gt-foil-sweep:hover::after {
+  animation: gt-foil-glide 1.05s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Hide scrollbars cleanly on touch carousels and mobile tab strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keepsake print-ready PDF styles */
+@page {
+  size: auto;
+  margin: 0.35in;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide every element except the active keepsake sheet, its descendants, and direct container chain */
+  body *:not(.gt-print-keepsake):not(.gt-print-keepsake *):not(:has(.gt-print-keepsake)) {
+    display: none !important;
+  }
+
+  /* Strip spacing/background/fixed overlay constraints from ancestor wrappers around .gt-print-keepsake */
+  body *:has(.gt-print-keepsake) {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+  }
+
+  .no-print,
+  header,
+  nav,
+  footer {
+    display: none !important;
+  }
+
+  .gt-print-keepsake {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    position: relative !important;
+    width: 5.25in !important;
+    min-height: 7.35in !important;
+    max-width: 100% !important;
+    margin: 0.25in auto !important;
+    padding: 0.42in !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

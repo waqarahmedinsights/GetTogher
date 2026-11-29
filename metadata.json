@@ -1,0 +1,6 @@
+{
+  "name": "GetTogether — Every Celebration, Together",
+  "description": "Design culturally tailored wedding and celebration invitations, manage guest RSVPs and gifts, and discover verified venues and vendors across Muslim, Hindu, Christian, and milestone traditions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

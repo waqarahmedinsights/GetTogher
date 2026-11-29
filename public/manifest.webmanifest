@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "GetTogether — Every Celebration, Together",
+  "short_name": "GetTogether",
+  "description": "Culturally tailored wedding and celebration invitations, guest RSVPs, vendor marketplace, and partner portal by AppsNation.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#6d1220",
+  "background_color": "#fdf8f5",
+  "icons": [
+    {
+      "src": "/assets/aistudio/GetTogether-logo-white-bg_09b6adb1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/aistudio/GetTogether-logo-white-bg_09b6adb1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

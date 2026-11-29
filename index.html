@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#6d1220" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="GetTogether" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/GetTogether-logo-white-bg_09b6adb1.png" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/GetTogether-logo-white-bg_09b6adb1.png" />
+    <title>GetTogether — Every Celebration, Together</title>
+    <meta
+      name="description"
+      content="Design culturally tailored wedding and celebration invitations, manage guest RSVPs and gifts, and discover verified venues and vendors across Muslim, Hindu, Sikh, Christian, and milestone traditions."
+    />
+    <meta property="og:title" content="GetTogether — Every Celebration, Together" />
+    <meta
+      property="og:description"
+      content="Design culturally tailored wedding and celebration invitations, manage guest RSVPs and gifts, and discover verified venues and vendors."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-white text-[#211a1c] antialiased selection:bg-[#6d1220] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    </script>
+  </body>
+</html>
